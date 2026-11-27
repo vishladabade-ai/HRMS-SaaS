@@ -1,0 +1,35 @@
+# Defaults for every HRMS service. Override per service/env in deploy/helm/values/<env>/<service>.yaml
+nameOverride: ""
+
+image:
+  repository: ghcr.io/OWNER/hrms/SERVICE
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+containerPort: 8080
+
+env: {}            # plain env vars: { KEY: value }
+envFromSecrets: [] # names of existing Secrets to load as env
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    memory: 1Gi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/path: /actuator/prometheus
+
+service:
+  type: ClusterIP
+  port: 80

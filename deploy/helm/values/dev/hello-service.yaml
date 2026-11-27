@@ -1,0 +1,16 @@
+image:
+  repository: ghcr.io/OWNER/hrms/hello-service   # replace OWNER with your GitHub org/user
+  tag: latest                                    # CI updates this to the commit SHA
+
+containerPort: 8081
+replicaCount: 1
+
+autoscaling:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi

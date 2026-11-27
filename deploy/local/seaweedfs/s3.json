@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "hrms-local",
+      "credentials": [
+        { "accessKey": "hrms-local", "secretKey": "hrms-local-secret" }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

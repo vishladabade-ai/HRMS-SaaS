@@ -1,0 +1,27 @@
+# ArgoCD Application for hello-service in dev.
+# Replace REPO_URL with your Git repository URL before applying:
+#   kubectl apply -n argocd -f deploy/argocd/dev/hello-service.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hello-service-dev
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: REPO_URL
+    targetRevision: main
+    path: deploy/helm/hrms-service
+    helm:
+      releaseName: hello-service
+      valueFiles:
+        - ../values/dev/hello-service.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hrms-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

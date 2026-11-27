@@ -1,0 +1,79 @@
+# HRMS — Multi-tenant HR Management SaaS
+
+Spring Boot microservices + React. 40 modules delivered over 40 sprints — see [docs/sprint-plan.md](docs/sprint-plan.md).
+
+## Repository layout
+
+```
+backend/                 Maven multi-module (parent pom.xml)
+  services/              one folder per microservice
+  platform-libs/         shared libraries (Sprint 2)
+  config/checkstyle/     code-quality rules
+frontend/                React 18 + TypeScript + Vite
+deploy/
+  local/                 Docker Compose for local infrastructure
+  helm/                  generic service chart + per-env values
+  argocd/                GitOps application manifests
+  terraform/             AWS infrastructure (envs/dev, …)
+docs/
+  sprint-plan.md         40-sprint plan
+  adr/                   architecture decisions
+  architecture/          domain model, permission catalog
+  frd/                   functional requirements per module
+  design/                database designs
+  qa/                    test strategy
+.github/workflows/       CI pipeline
+```
+
+## Prerequisites
+
+| Tool | Version |
+|---|---|
+| JDK | 21 (Temurin recommended) |
+| Node.js | 22 LTS |
+| Docker Desktop | with Compose v2 |
+| Git | any recent |
+
+Maven itself is **not** required; use the wrapper (`backend/mvnw`, `backend\mvnw.cmd` on Windows).
+
+## Quick start
+
+```bash
+# 1. Infrastructure
+cd deploy/local
+cp .env.example .env
+docker compose up -d                 # Postgres, Kafka, Redis, Keycloak, S3, OpenSearch, Mailpit
+
+# 2. Backend
+cd ../../backend
+./mvnw spotless:apply                # first time: format code
+./mvnw verify                        # build + tests + checks
+./mvnw -pl services/hello-service spring-boot:run
+# → http://localhost:8081/api/v1/hello
+# → http://localhost:8081/swagger-ui.html
+
+# 3. Frontend
+cd ../frontend
+npm install
+npm run dev                          # → http://localhost:5173
+```
+
+On Windows PowerShell use `.\mvnw.cmd` instead of `./mvnw` and `copy .env.example .env`.
+
+## Local service URLs
+
+| Service | URL | Login |
+|---|---|---|
+| Keycloak | http://localhost:8180 | `admin` / `admin_local` |
+| Mailpit (test inbox) | http://localhost:8025 | — |
+| OpenSearch | http://localhost:9200 | — |
+| S3 (SeaweedFS) | http://localhost:8333 | `hrms-local` / `hrms-local-secret` |
+| Kafka UI (`--profile tools`) | http://localhost:8089 | — |
+| Postgres | localhost:5432 | `postgres` / `postgres_local`; per-service DBs with role = DB name, password `hrms_local` |
+
+## Conventions
+
+- Package layout: `com.hrms.{service}.{feature}.{api|application|domain|infrastructure}` (enforced by ArchUnit).
+- Formatting: Spotless (palantir-java-format) for Java, Prettier for TS. CI fails on unformatted code.
+- API standard, events, tenancy, IDs: see [docs/adr](docs/adr/README.md).
+- Every story meets the Definition of Done in the sprint plan.
