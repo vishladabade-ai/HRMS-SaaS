@@ -31,8 +31,15 @@ class HelloControllerTest {
 
         mockMvc.perform(get("/api/v1/hello"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.service").value("hello-service"))
-                .andExpect(jsonPath("$.status").value("UP"))
-                .andExpect(jsonPath("$.database").value("hrms_hello"));
+                .andExpect(jsonPath("$.data.service").value("hello-service"))
+                .andExpect(jsonPath("$.data.status").value("UP"))
+                .andExpect(jsonPath("$.data.database").value("hrms_hello"));
+    }
+
+    @Test
+    void unknownPathUsesStandardErrorEnvelope() throws Exception {
+        mockMvc.perform(get("/api/v1/hello/nope"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
     }
 }

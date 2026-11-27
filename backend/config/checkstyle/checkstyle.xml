@@ -31,7 +31,10 @@
         </module>
         <module name="TypeName"/>
         <module name="MethodName"/>
-        <module name="ConstantName"/>
+        <module name="ConstantName">
+            <!-- allow the conventional SLF4J "log" field -->
+            <property name="format" value="^log$|^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"/>
+        </module>
         <module name="LocalVariableName"/>
         <module name="MemberName"/>
         <module name="ParameterName"/>

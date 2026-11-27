@@ -17,7 +17,11 @@ Use **option 3** with these layers:
 
 1. **Automatic filtering (Hibernate 6 `@TenantId`).** Every tenant-owned entity extends `TenantEntity` (in `common-tenant`, Sprint 2), whose `tenant_id` is annotated with `@TenantId`. Hibernate adds `tenant_id = ?` to every HQL/Criteria query and sets it on every insert. `TenantContext` is populated from the JWT `tenant_id` claim.
 2. **No escape hatches.** Native SQL and `JdbcTemplate` are forbidden on tenant tables except in classes annotated `@TenantSafeNativeQuery`, which must include `tenant_id` and get a mandatory reviewer. Enforced by ArchUnit.
-3. **Statement guard (defence in depth).** A Hibernate `StatementInspector` in `common-tenant` rejects, in dev/test and logs-and-alerts in prod, any SQL touching a tenant table without a `tenant_id` predicate.
+3. **Statement guard (defence in depth).** A Hibernate `StatementInspector` in `common-tenant` sees every SQL statement (generated and native) on tenant tables:
+   - **SELECT** without a `tenant_id` predicate → rejected (`ENFORCE`, default) or logged as `TENANT_GUARD_VIOLATION` (`LOG`).
+   - **INSERT** without the `tenant_id` column → rejected/logged.
+   - **Single-table UPDATE/DELETE** without a tenant predicate → **rewritten** to `WHERE (original) AND tenant_id = X'<current tenant>'`. Hibernate's own update/delete-by-id statements carry no tenant column (verified in Sprint 2), so this makes MySQL itself enforce the tenant on every write; a hand-written `DELETE … WHERE id = ?` with another tenant's id affects 0 rows (integration-tested). Writes too complex to rewrite safely (subquery, join, ORDER BY/LIMIT, several WHERE) are rejected.
+   - With no tenant in context the literal is the all-zero UUID, which matches nothing.
 4. **Database-level guarantees MySQL *can* give:**
    - `tenant_id` is the **first column of every primary key or a leading unique key**, and every foreign key is **composite `(tenant_id, x_id)`**, so a row can never reference another tenant's row.
    - Every index on tenant tables starts with `tenant_id` (also the main performance rule).

@@ -1,14 +1,46 @@
 # platform-libs
 
-Shared libraries used by every HRMS service. Built in **Sprint 2**.
+Shared libraries used by every HRMS service. Each is a Spring Boot auto-configuration: add the
+dependency and it switches on.
 
-| Module | Purpose |
-|---|---|
-| `common-web` | `ApiResponse<T>`, `ApiError`, global exception handler, paging/sort/filter parsing |
-| `common-tenant` | `TenantContext`, tenant filter, Hibernate `@TenantId`, tenant statement guard, Kafka tenant headers |
-| `common-security` | JWT → `HrmsPrincipal`, `@RequiresPermission`, method security |
-| `common-audit` | `BaseEntity` (audit fields, version, soft delete), change-diff audit events |
-| `common-events` | Event envelope, transactional outbox + relay, idempotent consumer |
-| `common-test` | Testcontainers base classes, tenant-isolation assertions, shared ArchUnit rules |
+| Module | Status | Purpose |
+|---|---|---|
+| `common-web` | ✅ S2-01 | `ApiResponse<T>`, `ApiErrorResponse`, `HrmsException` types, global exception handler, `PageQuery` + `@QuerySpec` (paging/sort/filter whitelist), `Money`, correlation id |
+| `common-tenant` | ✅ S2-02 | `TenantContext`, `TenantFilter` (`X-Tenant-Id`), `TenantEntity` (Hibernate `@TenantId`), SQL tenant guard (rejects unscoped reads, auto-scopes writes), tenant-aware async |
+| `common-security` | S2-03 | JWT → `HrmsPrincipal`, `@RequiresPermission`, method security |
+| `common-audit` | S2-04 | `BaseEntity` (audit fields, version, soft delete), change-diff audit events |
+| `common-events` | S2-05 | Event envelope, transactional outbox + relay, idempotent consumer |
+| `common-test` | S2-06 | Testcontainers base classes, tenant-isolation assertions, shared ArchUnit rules |
 
-When created, add `<module>platform-libs</module>` to `backend/pom.xml`.
+## Using them in a service
+
+```xml
+<dependency>
+    <groupId>com.hrms</groupId>
+    <artifactId>common-tenant</artifactId>   <!-- brings common-web -->
+    <version>${project.version}</version>
+</dependency>
+```
+
+```java
+@Entity
+@Table(name = "employee")
+public class Employee extends TenantEntity { ... }          // tenant_id handled for you
+
+@GetMapping
+public ApiResponse<List<EmployeeDto>> list(
+        @QuerySpec(sortable = {"lastName"}, filterable = {"status"}, defaultSort = "lastName,asc")
+        PageQuery query) { ... }
+
+throw NotFoundException.of("Employee");                     // → 404 EMPLOYEE_NOT_FOUND
+```
+
+Settings: `hrms.web.default-page-size` (20), `hrms.web.max-page-size` (200),
+`hrms.tenant.mode` (`REQUIRED`|`OPTIONAL`), `hrms.tenant.public-paths`, `hrms.tenant.guard-mode`
+(`ENFORCE`|`LOG`|`OFF`).
+
+## Running the MySQL integration tests
+
+They use, in order: `HRMS_TEST_DB_URL`/`HRMS_TEST_DB_USER`/`HRMS_TEST_DB_PASSWORD` (an existing
+server, e.g. the local `.tools` MySQL with database `hrms_libtest`), then Testcontainers if Docker is
+available (CI), otherwise they are skipped.

@@ -1,5 +1,6 @@
 package com.hrms.hello.api;
 
+import com.hrms.common.web.ApiResponse;
 import com.hrms.hello.application.HelloService;
 import com.hrms.hello.application.HelloService.ServiceInfo;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,9 +22,9 @@ public class HelloController {
 
     @GetMapping
     @Operation(summary = "Return service identity and server time")
-    public HelloResponse hello() {
+    public ApiResponse<HelloResponse> hello() {
         ServiceInfo info = helloService.hello();
-        return new HelloResponse(
-                info.service(), info.version(), info.status(), info.database(), info.greeting(), info.serverTime());
+        return ApiResponse.of(new HelloResponse(
+                info.service(), info.version(), info.status(), info.database(), info.greeting(), info.serverTime()));
     }
 }

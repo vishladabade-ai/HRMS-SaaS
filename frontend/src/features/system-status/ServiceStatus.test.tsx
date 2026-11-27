@@ -9,12 +9,15 @@ describe('ServiceStatus', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
-          service: 'hello-service',
-          version: '0.1.0',
-          status: 'UP',
-          database: 'hrms_hello',
-          greeting: 'hi',
-          serverTime: '',
+          data: {
+            service: 'hello-service',
+            version: '0.1.0',
+            status: 'UP',
+            database: 'hrms_hello',
+            greeting: 'hi',
+            serverTime: '',
+          },
+          traceId: 'test-trace',
         }),
         { status: 200 },
       ),

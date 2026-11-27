@@ -19,8 +19,8 @@
     <description>Parent POM for all HRMS shared libraries and microservices</description>
 
     <modules>
-        <!-- Shared libraries: Sprint 2 -->
-        <!-- <module>platform-libs</module> -->
+        <!-- Shared libraries -->
+        <module>platform-libs</module>
 
         <!-- Edge: Sprint 2 -->
         <!-- <module>gateway</module> -->
