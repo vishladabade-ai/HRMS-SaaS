@@ -4,7 +4,7 @@ Each ADR records one significant decision: context, decision, consequences. ADRs
 
 | # | Title | Status |
 |---|---|---|
-| [0001](0001-multi-tenancy.md) | Multi-tenancy: shared schema + `tenant_id` + Postgres RLS | Proposed |
+| [0001](0001-multi-tenancy.md) | Multi-tenancy: shared schema + `tenant_id` (MySQL) | Proposed |
 | [0002](0002-database-per-service.md) | Database per service | Proposed |
 | [0003](0003-event-driven-communication.md) | Kafka events with transactional outbox | Proposed |
 | [0004](0004-api-standard.md) | REST API standard | Proposed |

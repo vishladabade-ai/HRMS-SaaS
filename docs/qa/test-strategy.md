@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Unit | JUnit 5, Mockito / Vitest | Domain rules, calculations, components | Every build |
 | Architecture | ArchUnit | Layering, no field injection, tenant rules | Every build |
-| Integration | Spring Boot Test + **Testcontainers** (Postgres, Kafka, Keycloak, Redis) | Repositories, RLS, outbox, consumers, security | Every build |
+| Integration | Spring Boot Test + **Testcontainers** (MySQL, Kafka, Keycloak, Redis) | Repositories, tenant filter, outbox, consumers, security | Every build |
 | Contract | Spring Cloud Contract | APIs and events between services | Every build |
 | API / E2E | RestAssured (API), Playwright (UI) | Business journeys across services in QA env | Nightly + before release |
 | Performance | Gatling or k6 | Payroll run, attendance punches, directory search | Each phase end |
@@ -14,7 +14,7 @@
 | Payroll golden suite | JUnit parameterized from CSV | ≥ 200 known cases signed by domain expert | Every build (from S13) |
 
 ## Mandatory tests for every service
-1. **Tenant isolation:** create data as Tenant A, query as Tenant B through API → 404/empty; and the same with the Hibernate filter disabled → RLS still blocks.
+1. **Tenant isolation:** create data as Tenant A, query as Tenant B through API → 404/empty; and a native query without `tenant_id` must be rejected by the statement guard.
 2. **Permission:** each endpoint returns 403 without its permission; scope `team` cannot read outside team.
 3. **Audit:** create/update/delete produce audit events with actor and diff.
 4. **Idempotent consumer:** delivering the same event twice produces one side effect.

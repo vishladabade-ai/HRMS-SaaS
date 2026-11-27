@@ -6,12 +6,12 @@ output "cluster_endpoint" {
   value = module.eks.cluster_endpoint
 }
 
-output "postgres_endpoint" {
-  value = module.postgres.db_instance_endpoint
+output "mysql_endpoint" {
+  value = module.mysql.db_instance_endpoint
 }
 
-output "postgres_master_secret_arn" {
-  value = module.postgres.db_instance_master_user_secret_arn
+output "mysql_master_secret_arn" {
+  value = module.mysql.db_instance_master_user_secret_arn
 }
 
 output "redis_endpoint" {

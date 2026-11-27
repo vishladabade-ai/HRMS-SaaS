@@ -8,6 +8,20 @@ body {
   margin: 0;
 }
 
+.status {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+}
+
+.status dt {
+  font-weight: 600;
+}
+
+.status dd {
+  margin: 0;
+}
+
 .app {
   max-width: 720px;
   margin: 0 auto;

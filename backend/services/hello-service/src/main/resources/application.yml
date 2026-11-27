@@ -5,6 +5,25 @@ spring:
     virtual:
       enabled: true
 
+  # Each service owns exactly one database and one DB user (ADR 0002).
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:hrms_hello}?${DB_PARAMS:sslMode=DISABLED&allowPublicKeyRetrieval=true&connectionTimeZone=UTC}
+    username: ${DB_USER:hello_svc}
+    password: ${DB_PASSWORD:hrms_local}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # schema is owned by Flyway, never by Hibernate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
 server:
   port: ${SERVER_PORT:8081}
   shutdown: graceful

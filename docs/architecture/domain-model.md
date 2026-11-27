@@ -81,4 +81,4 @@ SEPARATED → (rehire creates a new Employment period; same Employee)
 - Department Head, Manager and Team Lead are **relationships**, not roles: permissions such as "approve leave for my reports" are evaluated from Employment data (ABAC), not assigned manually.
 
 ## Common fields (all tenant-owned tables)
-`id uuid`, `tenant_id uuid`, `created_at timestamptz`, `created_by uuid`, `updated_at`, `updated_by`, `version bigint`, `deleted_at timestamptz null`.
+`tenant_id BINARY(16)`, `id BINARY(16)` (primary key `(tenant_id, id)`), `created_at DATETIME(6)` (UTC), `created_by BINARY(16)`, `updated_at`, `updated_by`, `version BIGINT`, `deleted_at DATETIME(6) NULL`.

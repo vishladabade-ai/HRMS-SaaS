@@ -43,6 +43,8 @@
         <testcontainers.version>1.21.3</testcontainers.version>
         <archunit.version>1.4.1</archunit.version>
         <mapstruct.version>1.6.3</mapstruct.version>
+        <!-- Overrides Boot's 11.7.2: newer 11.x adds tested support for MySQL 8.4 -->
+        <flyway.version>11.20.3</flyway.version>
 
         <!-- Plugin versions -->
         <spotless.version>2.44.5</spotless.version>

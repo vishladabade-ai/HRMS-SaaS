@@ -23,6 +23,7 @@ public class HelloController {
     @Operation(summary = "Return service identity and server time")
     public HelloResponse hello() {
         ServiceInfo info = helloService.hello();
-        return new HelloResponse(info.service(), info.version(), info.status(), info.serverTime());
+        return new HelloResponse(
+                info.service(), info.version(), info.status(), info.database(), info.greeting(), info.serverTime());
     }
 }

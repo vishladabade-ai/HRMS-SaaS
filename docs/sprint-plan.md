@@ -1,6 +1,6 @@
 # HRMS – Detailed Sprint Plan (40 Sprints / 80 Weeks)
 
-**Architecture:** Spring Boot microservices · PostgreSQL (DB per service, RLS) · Kafka · Redis · Keycloak · Flowable · React + TypeScript · React Native · Kubernetes
+**Architecture:** Spring Boot microservices · MySQL 8.4 (DB per service) · Kafka · Redis · Keycloak · Flowable · React + TypeScript · React Native · Kubernetes
 
 **Assumptions**
 - 2-week sprints, 10 working days
@@ -48,9 +48,9 @@
 
 | Track | Tasks |
 |---|---|
-| Tech Lead | ADRs: tenancy (shared schema + `tenant_id` + RLS), DB-per-service, event standard (CloudEvents envelope, Avro/JSON schema), API standard, effective dating, service boundaries, ID strategy (UUIDv7) |
+| Tech Lead | ADRs: tenancy (shared schema + `tenant_id`), DB-per-service, event standard (CloudEvents envelope, Avro/JSON schema), API standard, effective dating, service boundaries, ID strategy (UUIDv7) |
 | Backend | Maven multi-module skeleton in `backend/` (`platform-libs/`, `gateway/`, `services/`, `bff/`); parent POM with managed versions; Maven Wrapper; Spotless + Checkstyle; ArchUnit rules; hello-service |
-| DevOps | `docker-compose.yml`: Postgres 16, Kafka (KRaft), Schema Registry, Redis, Keycloak, MinIO, OpenSearch, Mailpit; GitHub Actions (build, test, Sonar, Trivy, image push); Terraform dev env (VPC, K8s cluster, managed Postgres, Redis, S3); Helm base chart; ArgoCD |
+| DevOps | `docker-compose.yml`: MySQL 8.4, Kafka (KRaft), Schema Registry, Redis, Keycloak, MinIO, OpenSearch, Mailpit; GitHub Actions (build, test, Sonar, Trivy, image push); Terraform dev env (VPC, K8s cluster, RDS MySQL, Redis, S3); Helm base chart; ArgoCD |
 | Frontend | Vite + React + TS repo, ESLint/Prettier, folder structure, design-system choice (shadcn/ui or Ant Design) |
 | Product | **Platform FRD**, Organization FRD, Core HR FRD, Auth/RBAC FRD; **shared domain model** (Tenant, LegalEntity, OrgUnit, Position, Employee, Employment); permission catalog v1 |
 | Platform design | Plan & pricing model; module catalog with dependencies (e.g., Payroll → Core HR); DB design for `tenant`, `plan`, `plan_module`, `subscription`, `entitlement`, `invoice`, `payment`; Platform Owner screen mockups |
@@ -75,11 +75,11 @@
 | Track | Tasks |
 |---|---|
 | `common-web` | `ApiResponse<T>`, `ApiError` (code, message, field errors, traceId), global exception handler, `PageRequest` parser (`page,size,sort,filter`), filter DSL (`field:op:value`) |
-| `common-tenant` | `TenantContext` (ThreadLocal + Reactor context), servlet filter reading `X-Tenant-Id`, Hibernate `@TenantId`, Postgres RLS policy migration template, `SET app.tenant_id` per transaction, Kafka producer/consumer interceptors |
+| `common-tenant` | `TenantContext` (ThreadLocal + Reactor context), servlet filter reading `X-Tenant-Id`, Hibernate `@TenantId`, tenant `StatementInspector` guard, composite `(tenant_id, id)` key conventions, Kafka producer/consumer interceptors |
 | `common-security` | JWT → `HrmsPrincipal` (userId, tenantId, roles, permissions, employeeId), `@RequiresPermission("module.feature.action")`, method security config |
 | `common-audit` | `BaseEntity` (audit fields, version, soft delete), Hibernate listener → `AuditEvent` (before/after diff) |
 | `common-events` | Event envelope, outbox table + relay (polling publisher), `processed_event` table + `@IdempotentListener` |
-| `common-test` | Testcontainers base (Postgres, Kafka, Keycloak), tenant test helper, `assertTenantIsolation()` |
+| `common-test` | Testcontainers base (MySQL, Kafka, Keycloak), tenant test helper, `assertTenantIsolation()` |
 | Gateway | Spring Cloud Gateway routes, JWT validation, tenant extraction, Redis rate limiter, CORS, correlation ID, request logging |
 | Platform | platform-service project on shared libs; Flyway migrations for platform tables; entitlement-check contract for gateway |
 | DevOps | OpenTelemetry Java agent, Prometheus, Grafana, Loki, Tempo, Sentry; dashboards template per service |
@@ -87,7 +87,7 @@
 
 **Acceptance criteria**
 - [ ] Request without token → 401; wrong permission → 403 with standard error
-- [ ] Cross-tenant read blocked by both Hibernate filter and RLS (test proves each independently)
+- [ ] Cross-tenant read blocked by Hibernate filter, and native SQL without `tenant_id` rejected by the statement guard
 - [ ] Outbox event delivered exactly once to consumer under restart test
 - [ ] Full trace visible gateway → service → DB → Kafka
 
@@ -194,7 +194,7 @@
 |---|---|
 | workflow-service | Flowable embedded; approval template API (steps, approver types: manager, manager's manager, role, specific user, dept head); sequential, parallel, conditional (amount, grade, dept); delegation (out-of-office); escalation timers; auto-approve rules; approval inbox API; history |
 | Integration pattern | `ApprovalRequested` event → workflow → `ApprovalCompleted{approved/rejected}` → origin service applies change; reusable `ApprovalClient` in `common-workflow` lib |
-| core-hr-service | Probation (period, extension), confirmation, transfer, promotion, demotion, rehire, all via approval; employee timeline; notes; custom fields (JSONB validated against config-service definitions) |
+| core-hr-service | Probation (period, extension), confirmation, transfer, promotion, demotion, rehire, all via approval; employee timeline; notes; custom fields (MySQL JSON validated against config-service definitions) |
 | Bulk | Spring Batch import (Excel/CSV), validation, error report download, partial commit option; export; bulk update (e.g., change manager for 50) |
 | Frontend | Approval template designer (form-based), approval inbox, lifecycle action dialogs, import wizard with error preview |
 | QA | Parallel/conditional approval scenarios, delegation, 5,000-row import performance |
@@ -728,7 +728,7 @@
 
 | Track | Tasks |
 |---|---|
-| Backend | Event consumers → reporting store (ClickHouse or Postgres read model), tenant-partitioned; backfill jobs; standard dashboards: headcount, growth, attrition, diversity, cost, absenteeism |
+| Backend | Event consumers → reporting store (ClickHouse or MySQL read model), tenant-partitioned; backfill jobs; standard dashboards: headcount, growth, attrition, diversity, cost, absenteeism |
 
 **Acceptance:** dashboards update within 1 minute of source events.
 
@@ -813,7 +813,7 @@
 | Risk | Mitigation |
 |---|---|
 | Payroll errors | Domain expert, golden suite in CI, 2-month parallel run |
-| Cross-tenant data leak | Hibernate filter + RLS + isolation tests in every service |
+| Cross-tenant data leak | Hibernate filter + statement guard + composite tenant keys + isolation tests in every service |
 | Too many services early | Start with ~8; split later |
 | Event loss / inconsistency | Outbox, idempotent consumers, nightly reconciliation |
 | Scope creep | FRD sign-off before sprint; configurability limits defined |

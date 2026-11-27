@@ -60,39 +60,40 @@ module "eks" {
   }
 }
 
-# ---------------------------------------------------------------- PostgreSQL
+# ---------------------------------------------------------------- MySQL (one RDS instance, one database + user per service)
 resource "aws_security_group" "db" {
   name        = "${local.name}-db"
-  description = "Postgres access from EKS nodes"
+  description = "MySQL access from EKS nodes"
   vpc_id      = module.vpc.vpc_id
 
   ingress {
-    from_port       = 5432
-    to_port         = 5432
+    from_port       = 3306
+    to_port         = 3306
     protocol        = "tcp"
     security_groups = [module.eks.node_security_group_id]
   }
 }
 
-module "postgres" {
+module "mysql" {
   source  = "terraform-aws-modules/rds/aws"
   version = "~> 6.12"
 
-  identifier = "${local.name}-pg"
+  identifier = "${local.name}-mysql"
 
-  engine               = "postgres"
-  engine_version       = "16"
-  family               = "postgres16"
-  major_engine_version = "16"
+  engine               = "mysql"
+  engine_version       = "8.4"
+  family               = "mysql8.4"
+  major_engine_version = "8.4"
   instance_class       = var.db_instance_class
 
   allocated_storage     = 50
   max_allocated_storage = 200
   storage_encrypted     = true
 
-  db_name  = "postgres"
+  # Service databases (hrms_platform, hrms_core_hr, …) and their users are created by a
+  # bootstrap job using deploy/local/mysql/init as the template, with passwords from Secrets Manager.
   username = "hrms_admin"
-  port     = 5432
+  port     = 3306
   manage_master_user_password = true # stored in Secrets Manager
 
   db_subnet_group_name   = module.vpc.database_subnet_group_name
@@ -104,6 +105,13 @@ module "postgres" {
   skip_final_snapshot     = true  # false in prod
 
   performance_insights_enabled = true
+
+  parameters = [
+    { name = "character_set_server", value = "utf8mb4" },
+    { name = "collation_server", value = "utf8mb4_0900_ai_ci" },
+    { name = "time_zone", value = "UTC" },
+    { name = "require_secure_transport", value = "1" }
+  ]
 }
 
 # ---------------------------------------------------------------- Redis

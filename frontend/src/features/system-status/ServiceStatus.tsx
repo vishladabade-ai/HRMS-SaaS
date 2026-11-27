@@ -23,8 +23,17 @@ export function ServiceStatus() {
   if (state.kind === 'loading') return <p>Checking backend…</p>;
   if (state.kind === 'error') return <p role="alert">Backend unreachable: {state.message}</p>;
   return (
-    <p>
-      Backend <strong>{state.data.service}</strong> v{state.data.version} is {state.data.status}
-    </p>
+    <dl className="status">
+      <dt>Service</dt>
+      <dd>
+        <strong>{state.data.service}</strong> v{state.data.version} — {state.data.status}
+      </dd>
+      <dt>Database</dt>
+      <dd>
+        <code>{state.data.database}</code> (MySQL)
+      </dd>
+      <dt>Greeting</dt>
+      <dd>{state.data.greeting}</dd>
+    </dl>
   );
 }

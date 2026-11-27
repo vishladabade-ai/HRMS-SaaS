@@ -2,6 +2,8 @@ export interface HelloResponse {
   service: string;
   version: string;
   status: string;
+  database: string;
+  greeting: string;
   serverTime: string;
 }
 

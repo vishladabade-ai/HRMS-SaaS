@@ -42,7 +42,7 @@ Maven itself is **not** required; use the wrapper (`backend/mvnw`, `backend\mvnw
 # 1. Infrastructure
 cd deploy/local
 cp .env.example .env
-docker compose up -d                 # Postgres, Kafka, Redis, Keycloak, S3, OpenSearch, Mailpit
+docker compose up -d                 # MySQL, Kafka, Redis, Keycloak, S3, OpenSearch, Mailpit
 
 # 2. Backend
 cd ../../backend
@@ -60,6 +60,26 @@ npm run dev                          # → http://localhost:5173
 
 On Windows PowerShell use `.\mvnw.cmd` instead of `./mvnw` and `copy .env.example .env`.
 
+### Without Docker (portable toolchain in `.tools/`, git-ignored)
+
+The local setup can also run from portable JDK 21, Node 22 and MySQL 8.4 unpacked under `.tools/`:
+
+```bash
+# MySQL (first time: initialize, set root password, create per-service DBs/users)
+.tools/mysql/mysql-8.4.11-winx64/bin/mysqld --defaults-file=.tools/mysql/my.ini --initialize-insecure
+.tools/mysql/mysql-8.4.11-winx64/bin/mysqld --defaults-file=.tools/mysql/my.ini --console     # keep running
+mysql -uroot -h127.0.0.1 -e "ALTER USER 'root'@'localhost' IDENTIFIED BY 'root_local';"
+mysql -uroot -proot_local -h127.0.0.1 < deploy/local/mysql/init/01-create-databases.sql
+
+# Backend (JAVA_HOME → .tools/jdk/...)
+cd backend && ./mvnw verify && java -jar services/hello-service/target/hello-service.jar
+
+# Frontend (PATH → .tools/node/...)
+cd frontend && npm install && npm run dev
+```
+
+The MySQL integration test (Testcontainers) is skipped automatically when Docker isn't available and runs in CI.
+
 ## Local service URLs
 
 | Service | URL | Login |
@@ -69,7 +89,7 @@ On Windows PowerShell use `.\mvnw.cmd` instead of `./mvnw` and `copy .env.exampl
 | OpenSearch | http://localhost:9200 | — |
 | S3 (SeaweedFS) | http://localhost:8333 | `hrms-local` / `hrms-local-secret` |
 | Kafka UI (`--profile tools`) | http://localhost:8089 | — |
-| Postgres | localhost:5432 | `postgres` / `postgres_local`; per-service DBs with role = DB name, password `hrms_local` |
+| MySQL | localhost:3306 | root / `root_local`; each service has its own DB `hrms_{service}` and user `{service}_svc` / `hrms_local` |
 
 ## Conventions
 

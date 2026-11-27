@@ -26,11 +26,13 @@ class HelloControllerTest {
     @Test
     void returnsServiceIdentity() throws Exception {
         when(helloService.hello())
-                .thenReturn(new ServiceInfo("hello-service", "test", "UP", Instant.parse("2026-01-01T00:00:00Z")));
+                .thenReturn(new ServiceInfo(
+                        "hello-service", "test", "UP", "hrms_hello", "hi", Instant.parse("2026-01-01T00:00:00Z")));
 
         mockMvc.perform(get("/api/v1/hello"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.service").value("hello-service"))
-                .andExpect(jsonPath("$.status").value("UP"));
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.database").value("hrms_hello"));
     }
 }
