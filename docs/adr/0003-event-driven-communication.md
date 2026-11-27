@@ -1,34 +1,45 @@
-# ADR 0003 — Kafka events with transactional outbox
+# ADR 0003 — Events with a transactional outbox (no broker yet)
 
-**Status:** Proposed · **Date:** 2026-11-27
+**Status:** Proposed · **Date:** 2026-11-27 · **Revised:** 2026-11-28 (no Kafka; broker deferred)
 
 ## Context
-Many HR processes span services (an approved leave affects attendance and payroll; a resignation triggers asset, IT and finance clearance). Synchronous call chains are fragile.
+Many HR processes span modules (an approved leave affects attendance and payroll; a resignation
+triggers asset, IT and finance clearance; every change must reach the audit trail). Synchronous call
+chains are fragile, and an event that is lost, or sent for a change that was rolled back, corrupts
+downstream data.
+
+The original plan used Kafka. **Decision 2026-11-28: no Kafka for now** (cost, operational weight, no
+Windows support for local development). A broker can be added later without changing service code.
 
 ## Decision
-- **Kafka** is the event backbone. Every state change of business significance publishes a domain event.
-- **Transactional outbox:** the event is written to an `outbox` table in the same DB transaction as the change; a relay publishes it to Kafka. (Polling relay first; Debezium CDC later if throughput requires.)
-- **Envelope** (CloudEvents-style), JSON payload with JSON Schema in the schema registry:
-  ```json
-  {
-    "id": "0193f2c4-...",            // UUIDv7, unique per event
-    "type": "corehr.employee.created.v1",
-    "source": "core-hr-service",
-    "tenantId": "…",
-    "subject": "employee/…",          // aggregate id
-    "time": "2026-11-27T10:15:00Z",
-    "correlationId": "…",
-    "actorId": "…",
-    "data": { … }
-  }
-  ```
-- **Topics:** one per aggregate, `hrms.{service}.{aggregate}` (e.g., `hrms.corehr.employee`), key = aggregate id, so ordering is per record.
-- **Consumers are idempotent:** `processed_event(event_id)` table checked in the same transaction as the side effect.
-- **Versioning:** additive changes only within a version; breaking change → new `type` (`.v2`), both published during migration.
-- **Failures:** retry with backoff, then dead-letter topic `…​.dlt` with alerting.
-- **Sync calls** (REST) are allowed only for queries that need a live answer; always with timeout + circuit breaker (Resilience4j).
+1. **Transactional outbox in each service's MySQL database** (`common-events`):
+   - `EventPublisher.publish(type, subject, data)` inserts into `outbox_event` **in the caller's
+     transaction**, via JDBC on the same connection. Committed change ⇔ stored event. Publishing
+     outside a transaction is refused.
+   - Schema: `docs/design/events-schema.sql` (also shipped in the jar), copied into each service's
+     Flyway migrations. Startup fails with instructions when the tables are missing.
+2. **Envelope** (`EventEnvelope`): `id` (UUIDv7), `type`, `source`, `tenantId`, `subject`, `time`,
+   `correlationId`, `actorId`, `data` (JSON).
+   - `type` = `<service>.<aggregate>.<event>.v<n>`, e.g. `corehr.employee.created.v1` (validated).
+   - Compatible changes (new fields) keep the version; readers ignore unknown fields. Breaking change → `.v2`.
+3. **Delivery inside the service** (`OutboxDispatcher` + background `OutboxWorker`):
+   - claim due events with `SELECT … FOR UPDATE SKIP LOCKED` and a lease → safe with many instances;
+   - each `EventHandler` runs in its own transaction **as the event's tenant**, and its
+     `processed_event(handler, event_id)` row commits with its work → **exactly-once effect per handler**;
+   - failure → retry with exponential backoff (5 s doubling, max 1 h); after `max-attempts` (10) the
+     event is `DEAD` (the dead-letter queue), kept for inspection and `retryDead(id)`;
+   - expired lease (worker crashed) → event reclaimed; delivered events purged after 30 days.
+4. **Audit** uses it: every `AuditEvent` becomes `audit.entity.changed.v1` in the same transaction as
+   the change (common-audit → common-events).
+5. **Across services — later.** When two services must react to each other's events (from Sprint 4–5),
+   add a transport plug-in that relays outbox rows: RabbitMQ, AWS SQS/SNS, Kafka, or HTTP webhooks
+   between services. The outbox, envelope, handlers and idempotency stay as they are. Until then,
+   cross-service needs use synchronous REST with timeouts.
 
 ## Consequences
-- ✅ Services are decoupled and resilient to each other's downtime.
-- ⚠️ Eventual consistency: UI must tolerate a short delay (e.g., directory search).
-- ⚠️ Event catalog must be maintained (`docs/architecture/event-catalog.md`, from Sprint 2).
+- ✅ No broker to run or pay for; events are never lost and never sent for rolled-back work.
+- ✅ The same code works unchanged when a broker is added.
+- ⚠️ No replay/fan-out across services yet; a new service cannot rebuild state from history until a
+  transport exists (bulk-sync APIs fill the gap).
+- ⚠️ Outbox tables grow with traffic; retention purge and the `(status, next_attempt_at)` index keep
+  polling cheap. Monitor `DEAD` events.

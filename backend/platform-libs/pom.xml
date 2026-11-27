@@ -20,7 +20,8 @@
         <module>common-web</module>
         <module>common-test</module>
         <module>common-tenant</module>
+        <module>common-events</module>
         <module>common-audit</module>
-        <!-- Sprint 2, later: common-security (deferred), common-events -->
+        <!-- Sprint 2, later: common-security (deferred) -->
     </modules>
 </project>

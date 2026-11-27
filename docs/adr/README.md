@@ -6,7 +6,7 @@ Each ADR records one significant decision: context, decision, consequences. ADRs
 |---|---|---|
 | [0001](0001-multi-tenancy.md) | Multi-tenancy: shared schema + `tenant_id` (MySQL) | Proposed |
 | [0002](0002-database-per-service.md) | Database per service | Proposed |
-| [0003](0003-event-driven-communication.md) | Kafka events with transactional outbox | Proposed |
+| [0003](0003-event-driven-communication.md) | Events with a transactional outbox (no broker yet) | Proposed |
 | [0004](0004-api-standard.md) | REST API standard | Proposed |
 | [0005](0005-effective-dating.md) | Effective-dated records | Proposed |
 | [0006](0006-service-boundaries.md) | Service boundaries (40 modules → ~17 services) | Proposed |

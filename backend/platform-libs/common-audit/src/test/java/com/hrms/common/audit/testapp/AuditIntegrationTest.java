@@ -20,7 +20,14 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** The S2-04 acceptance criteria, against a real MySQL. */
-@HrmsIntegrationTest(properties = {"hrms.test.database=hrms_audit_test", "spring.jpa.hibernate.ddl-auto=create-drop"})
+@HrmsIntegrationTest(
+        properties = {
+            "hrms.test.database=hrms_audit_test",
+            "spring.jpa.hibernate.ddl-auto=create-drop",
+            "spring.sql.init.mode=always",
+            "spring.sql.init.schema-locations=classpath:META-INF/hrms/events-schema.sql",
+            "hrms.events.dispatcher-enabled=false",
+        })
 class AuditIntegrationTest {
 
     private static final UUID TENANT_A = UUID.fromString("0193f2c4-0000-7000-8000-0000000000a1");
@@ -37,6 +44,42 @@ class AuditIntegrationTest {
 
     @Autowired
     private CapturingPublisher audit;
+
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void auditEventsAreStoredInTheOutboxInTheSameTransaction() {
+        Person p = createPriya();
+
+        java.util.Map<String, Object> row = jdbc.queryForMap(
+                "select event_type, subject, BIN_TO_UUID(tenant_id) tenant, BIN_TO_UUID(actor_id) actor,"
+                        + " json_unquote(json_extract(payload, '$.action')) action,"
+                        + " json_unquote(json_extract(payload, '$.changes.pan.after')) pan"
+                        + " from outbox_event where subject = ?",
+                "person/" + p.getId());
+        assertThat(row.get("event_type")).isEqualTo("audit.entity.changed.v1");
+        assertThat(row.get("tenant")).isEqualTo(TENANT_A.toString());
+        assertThat(row.get("actor")).isEqualTo(ALICE.toString());
+        assertThat(row.get("action")).isEqualTo("CREATE");
+        assertThat(row.get("pan")).as("sensitive value masked in storage too").isEqualTo("***");
+    }
+
+    @Test
+    void rolledBackChangeLeavesNoAuditRecord() {
+        Throwable thrown = catchThrowable(() -> asAlice(() -> {
+            people.save(new Person("Ghost", "ghost@acme.in", null, null));
+            people.flush();
+            throw new IllegalStateException("business rule failed after the write");
+        }));
+
+        assertThat(thrown).isInstanceOf(IllegalStateException.class);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from outbox_event where json_unquote(json_extract(payload, '$.changes.name.after'))"
+                                + " = 'Ghost'",
+                        Integer.class))
+                .isZero();
+    }
 
     @BeforeEach
     void reset() {

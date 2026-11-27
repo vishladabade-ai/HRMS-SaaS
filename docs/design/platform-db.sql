@@ -289,16 +289,5 @@ CREATE TABLE platform_setting (
     PRIMARY KEY (setting_key)
 ) ENGINE = InnoDB;
 
--- Transactional outbox (ADR 0003); same shape in every service
-CREATE TABLE outbox (
-    id             BINARY(16)   NOT NULL,
-    aggregate_type VARCHAR(60)  NOT NULL,
-    aggregate_id   BINARY(16)   NOT NULL,
-    event_type     VARCHAR(120) NOT NULL,
-    tenant_id      BINARY(16),
-    payload        JSON         NOT NULL,
-    created_at     DATETIME(6)  NOT NULL DEFAULT (UTC_TIMESTAMP(6)),
-    published_at   DATETIME(6),
-    PRIMARY KEY (id),
-    KEY ix_outbox_unpublished (published_at, created_at)
-) ENGINE = InnoDB;
+-- Transactional outbox (ADR 0003): outbox_event + processed_event from common-events,
+-- see docs/design/events-schema.sql; applied in platform-service as V3__outbox.sql.

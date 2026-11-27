@@ -4,7 +4,10 @@ import com.hrms.common.audit.actor.ActorContext;
 import com.hrms.common.audit.actor.ActorFilter;
 import com.hrms.common.audit.event.AuditEventListener;
 import com.hrms.common.audit.event.AuditEventPublisher;
-import com.hrms.common.audit.event.LoggingAuditEventPublisher;
+import com.hrms.common.audit.event.OutboxAuditEventPublisher;
+import com.hrms.common.events.EventActorResolver;
+import com.hrms.common.events.EventPublisher;
+import com.hrms.common.events.autoconfigure.HrmsEventsAutoConfiguration;
 import com.hrms.common.tenant.autoconfigure.HrmsTenantAutoConfiguration;
 import jakarta.persistence.EntityManagerFactory;
 import java.time.Clock;
@@ -31,7 +34,10 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
  * Audit wiring. Services must NOT add their own {@code @EnableJpaAuditing}; this enables it with the
  * HRMS actor and UTC clock.
  */
-@AutoConfiguration(after = {HibernateJpaAutoConfiguration.class, HrmsTenantAutoConfiguration.class})
+// before events: its actor resolver and clock must exist when common-events checks for missing beans
+@AutoConfiguration(
+        after = {HibernateJpaAutoConfiguration.class, HrmsTenantAutoConfiguration.class},
+        before = HrmsEventsAutoConfiguration.class)
 @EnableJpaAuditing(auditorAwareRef = "hrmsAuditorAware", dateTimeProviderRef = "hrmsAuditDateTimeProvider")
 public class HrmsAuditAutoConfiguration {
 
@@ -54,10 +60,17 @@ public class HrmsAuditAutoConfiguration {
         return () -> Optional.of(Instant.now(clock));
     }
 
+    /** Audit events go to the transactional outbox, so they are never lost or recorded for rolled-back work. */
     @Bean
     @ConditionalOnMissingBean
-    public AuditEventPublisher auditEventPublisher() {
-        return new LoggingAuditEventPublisher();
+    public AuditEventPublisher auditEventPublisher(EventPublisher events) {
+        return new OutboxAuditEventPublisher(events);
+    }
+
+    /** Events (audit and domain) carry the user who caused them. */
+    @Bean
+    public EventActorResolver hrmsEventActorResolver() {
+        return ActorContext::current;
     }
 
     /** Attaches the audit listener to every Hibernate SessionFactory once it exists. */

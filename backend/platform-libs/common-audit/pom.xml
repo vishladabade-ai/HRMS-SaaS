@@ -18,7 +18,7 @@
     <dependencies>
         <dependency>
             <groupId>com.hrms</groupId>
-            <artifactId>common-tenant</artifactId>
+            <artifactId>common-events</artifactId>   <!-- brings common-tenant; audit events go through the outbox -->
             <version>${project.version}</version>
         </dependency>
         <dependency>
