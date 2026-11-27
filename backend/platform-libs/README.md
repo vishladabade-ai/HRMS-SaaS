@@ -7,7 +7,7 @@ dependency and it switches on.
 |---|---|---|
 | `common-web` | ✅ S2-01 | `ApiResponse<T>`, `ApiErrorResponse`, `HrmsException` types, global exception handler, `PageQuery` + `@QuerySpec` (paging/sort/filter whitelist), `Money`, correlation id |
 | `common-tenant` | ✅ S2-02 | `TenantContext`, `TenantFilter` (`X-Tenant-Id`), `TenantEntity` (Hibernate `@TenantId`), SQL tenant guard (rejects unscoped reads, auto-scopes writes), tenant-aware async |
-| `common-security` | ⏸ S2-03 (deferred) | JWT → `HrmsPrincipal`, `@RequiresPermission`, method security |
+| `common-security` | ✅ S2-03 | Every endpoint needs a valid JWT (ADR 0009): `HrmsPrincipal`, `@RequiresPermission` (`platform.*` only for platform users), 401/403 in the standard envelope, tenant/user header must match the token, actor = token subject. Tests: `@Import(TestJwtConfiguration.class)` + `TestJwt` (common-test) |
 | `common-audit` | ✅ S2-04 | `AuditedEntity` / `TenantAuditedEntity` (UUIDv7 id, created/updated at+by, `version`, `deleted_at`), `@SoftDeletable`, `@Sensitive` masking, field-level `AuditEvent`s, `ActorContext` (`X-User-Id` until security) — audit events stored via the outbox as `audit.entity.changed.v1` |
 | `common-events` | ✅ S2-05 | `EventPublisher` (transactional outbox in MySQL), `EventHandler` (in-service delivery as the event's tenant, exactly-once per handler, backoff retries, DEAD letters), `SKIP LOCKED` multi-instance safe. Needs `events-schema.sql` in the service's Flyway migrations |
 | `common-test` | ✅ S2-06 | `@HrmsIntegrationTest` (real MySQL, own database per suite, skipped if none), `HrmsArchitectureRules`, `HrmsTenantArchitectureRules` (native SQL only with `@TenantSafeNativeQuery`), `TestIds`. Use with `<scope>test</scope>` |

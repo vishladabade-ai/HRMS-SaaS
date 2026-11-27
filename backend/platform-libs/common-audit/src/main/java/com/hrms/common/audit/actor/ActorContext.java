@@ -48,6 +48,29 @@ public final class ActorContext {
         });
     }
 
+    /**
+     * Binds {@code actorId} until the returned scope is closed, then restores the previous actor. For
+     * framework filters (common-security sets the actor from the validated token).
+     */
+    public static Scope bind(UUID actorId) {
+        UUID previous = CURRENT.get();
+        CURRENT.set(actorId);
+        return () -> {
+            if (previous == null) {
+                CURRENT.remove();
+            } else {
+                CURRENT.set(previous);
+            }
+        };
+    }
+
+    /** Closing restores the previous actor; never throws. */
+    @FunctionalInterface
+    public interface Scope extends AutoCloseable {
+        @Override
+        void close();
+    }
+
     static void set(UUID actorId) {
         CURRENT.set(actorId);
     }

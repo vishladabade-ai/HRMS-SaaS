@@ -29,6 +29,26 @@ public final class TenantContext {
         return tenant;
     }
 
+    /**
+     * Binds {@code tenantId} until the returned scope is closed, then restores the previous tenant.
+     * For framework filters (e.g. common-security setting the tenant from a validated token).
+     */
+    public static Scope bind(UUID tenantId) {
+        if (tenantId == null) {
+            throw new IllegalArgumentException("tenantId must not be null");
+        }
+        UUID previous = CURRENT.get();
+        CURRENT.set(tenantId);
+        return () -> restore(previous);
+    }
+
+    /** Closing restores the previous tenant; never throws. */
+    @FunctionalInterface
+    public interface Scope extends AutoCloseable {
+        @Override
+        void close();
+    }
+
     static void set(UUID tenantId) {
         CURRENT.set(tenantId);
     }

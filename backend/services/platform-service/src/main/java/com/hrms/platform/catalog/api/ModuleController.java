@@ -1,5 +1,6 @@
 package com.hrms.platform.catalog.api;
 
+import com.hrms.common.security.RequiresPermission;
 import com.hrms.common.web.ApiResponse;
 import com.hrms.common.web.query.PageQuery;
 import com.hrms.common.web.query.QuerySpec;
@@ -20,8 +21,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Product module catalog (FRD 01 §3.2). Will require platform.plan.configure once security exists. */
+/** Product module catalog (FRD 01 §3.2). Platform users with platform.plan.configure only. */
 @RestController
+@RequiresPermission("platform.plan.configure")
 @RequestMapping("/api/v1/platform/modules")
 @Tag(name = "Module catalog", description = "The 40 product modules and their dependencies")
 public class ModuleController {

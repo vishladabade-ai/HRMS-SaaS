@@ -46,6 +46,13 @@
             <artifactId>archunit-junit5</artifactId>
         </dependency>
 
+        <!-- JWT test helpers (TestJwt). Optional: only modules that already have Spring Security use them. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
+            <optional>true</optional>
+        </dependency>
+
         <!-- only for this module's own tests of the native-query rule -->
         <dependency>
             <groupId>org.springframework.data</groupId>

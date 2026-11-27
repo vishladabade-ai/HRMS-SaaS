@@ -2,7 +2,6 @@ package com.hrms.gateway.ratelimit;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hrms.gateway.error.GatewayErrors;
-import com.hrms.gateway.filter.CorrelationIdFilter;
 import com.hrms.gateway.filter.GatewayHeaders;
 import java.net.InetSocketAddress;
 import org.springframework.core.Ordered;
@@ -55,7 +54,10 @@ public class RateLimitFilter implements WebFilter, Ordered {
         });
     }
 
-    /** Runs after the identity filter, so a client-sent user id only counts when it is trusted. */
+    /**
+     * Runs after the security chain, so X-User-Id is the validated token subject (client values were
+     * stripped before); anonymous public calls are counted per IP.
+     */
     static String callerKey(ServerWebExchange exchange) {
         String user = exchange.getRequest().getHeaders().getFirst(GatewayHeaders.USER_ID);
         if (user != null && !user.isBlank()) {
@@ -68,8 +70,11 @@ public class RateLimitFilter implements WebFilter, Ordered {
                         : remote.getAddress().getHostAddress());
     }
 
+    /** After Spring Security's WebFilterChainProxy (order -100), so limits apply per authenticated user. */
+    public static final int ORDER = -50;
+
     @Override
     public int getOrder() {
-        return CorrelationIdFilter.ORDER + 20;
+        return ORDER;
     }
 }

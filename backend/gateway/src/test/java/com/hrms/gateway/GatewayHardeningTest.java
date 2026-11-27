@@ -1,60 +1,48 @@
 package com.hrms.gateway;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
+import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
-/** Shared-environment settings: identity headers from clients stripped, small rate limit. */
+/** Rate limiting is per authenticated user: one user hitting the limit does not block another. */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {
-            "hrms.gateway.trust-client-identity-headers=false",
-            "hrms.gateway.rate-limit.requests-per-window=5",
-            "hrms.gateway.rate-limit.window=60s",
-        })
+        properties = {"hrms.gateway.rate-limit.requests-per-window=5", "hrms.gateway.rate-limit.window=60s"})
 class GatewayHardeningTest {
 
-    static final StubService HELLO = new StubService("hello-service");
+    static final StubService PLATFORM = new StubService("platform-service");
 
     @DynamicPropertySource
     static void routes(DynamicPropertyRegistry registry) {
-        registry.add("hrms.gateway.routes.hello.path-prefix", () -> "/api/v1/hello");
-        registry.add("hrms.gateway.routes.hello.uri", HELLO::url);
-        registry.add("hrms.gateway.routes.platform.uri", HELLO::url);
+        registry.add("hrms.gateway.jwt.public-key-location", GatewayTokens::publicKeyLocation);
+        registry.add("hrms.gateway.routes.platform.uri", PLATFORM::url);
+        registry.add("hrms.gateway.routes.hello.uri", PLATFORM::url);
     }
 
     @AfterAll
     static void stop() {
-        HELLO.close();
+        PLATFORM.close();
     }
 
     @Autowired
     private WebTestClient web;
 
     @Test
-    void stripsClientIdentityHeadersAndThenRateLimits() {
-        web.get()
-                .uri("/api/v1/hello")
-                .header("X-Tenant-Id", "spoofed-tenant")
-                .header("X-User-Id", "spoofed-user")
-                .exchange()
-                .expectStatus()
-                .isOk();
-        assertThat(HELLO.lastHeader("X-Tenant-Id")).as("spoofed tenant removed").isNull();
-        assertThat(HELLO.lastHeader("X-User-Id")).as("spoofed user removed").isNull();
+    void limitsEachUserSeparately() {
+        UUID tenant = UUID.randomUUID();
+        String alice = GatewayTokens.tenantUser(UUID.randomUUID(), tenant);
+        String bob = GatewayTokens.tenantUser(UUID.randomUUID(), tenant);
 
-        for (int i = 2; i <= 5; i++) {
-            web.get().uri("/api/v1/hello").exchange().expectStatus().isOk();
+        for (int i = 1; i <= 5; i++) {
+            call(alice).expectStatus().isOk();
         }
-        web.get()
-                .uri("/api/v1/hello")
-                .exchange()
+        call(alice)
                 .expectStatus()
                 .isEqualTo(429)
                 .expectHeader()
@@ -67,6 +55,14 @@ class GatewayHardeningTest {
                 .jsonPath("$.traceId")
                 .isNotEmpty();
 
+        call(bob).expectStatus().isOk();
         web.get().uri("/actuator/health").exchange().expectStatus().isOk();
+    }
+
+    private WebTestClient.ResponseSpec call(String token) {
+        return web.get()
+                .uri("/api/v1/platform/modules")
+                .header(HttpHeaders.AUTHORIZATION, token)
+                .exchange();
     }
 }

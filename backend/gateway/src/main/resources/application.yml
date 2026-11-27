@@ -22,8 +22,16 @@ server:
 hrms:
   gateway:
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
-    # true ONLY for local development until login (S2-03) exists. Shared environments: false.
-    trust-client-identity-headers: ${TRUST_CLIENT_IDENTITY_HEADERS:true}
+    # Identity headers come only from validated tokens (TokenIdentityFilter); client values are stripped.
+    trust-client-identity-headers: false
+    jwt:
+      issuer: ${JWT_ISSUER:hrms-dev}
+      # Local: key made by "java tools/dev-token/DevToken.java --init". Shared envs: set JWT_JWKS_URI.
+      jwks-uri: ${JWT_JWKS_URI:}
+      public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:../.tools/dev-keys/jwt-public.pem}
+    public-paths:
+      - /api/v1/hello
+      - /api/v1/hello/**
     rate-limit:
       enabled: true
       store: memory

@@ -7,6 +7,9 @@ public final class ErrorCodes {
     public static final String MALFORMED_REQUEST = "MALFORMED_REQUEST";
     public static final String INVALID_QUERY = "INVALID_QUERY";
     public static final String UNAUTHENTICATED = "UNAUTHENTICATED";
+    public static final String INVALID_TOKEN = "INVALID_TOKEN";
+    public static final String TENANT_MISMATCH = "TENANT_MISMATCH";
+    public static final String IDENTITY_MISMATCH = "IDENTITY_MISMATCH";
     public static final String PERMISSION_DENIED = "PERMISSION_DENIED";
     public static final String MODULE_NOT_ENTITLED = "MODULE_NOT_ENTITLED";
     public static final String TENANT_REQUIRED = "TENANT_REQUIRED";

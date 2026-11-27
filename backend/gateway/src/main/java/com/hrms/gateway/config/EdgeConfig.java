@@ -15,7 +15,7 @@ import org.springframework.core.Ordered;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.reactive.CorsWebFilter;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 import org.springframework.web.server.WebFilter;
 import reactor.core.publisher.Mono;
@@ -29,8 +29,12 @@ public class EdgeConfig {
         return Clock.systemUTC();
     }
 
+    /**
+     * Applied by the security chain ({@code http.cors(...)}), so even 401 responses carry CORS headers
+     * and the browser app can read them.
+     */
     @Bean
-    public CorsWebFilter corsWebFilter(GatewayProperties props) {
+    public CorsConfigurationSource corsConfigurationSource(GatewayProperties props) {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(props.allowedOrigins());
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
@@ -49,7 +53,7 @@ public class EdgeConfig {
         cors.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cors);
-        return new CorsWebFilter(source);
+        return source;
     }
 
     /** Baseline browser protections on every response (API responses are JSON, never framed or sniffed). */

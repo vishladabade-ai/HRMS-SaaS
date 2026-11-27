@@ -19,7 +19,7 @@
         <!-- HRMS shared libraries -->
         <dependency>
             <groupId>com.hrms</groupId>
-            <artifactId>common-audit</artifactId>   <!-- brings common-tenant and common-web -->
+            <artifactId>common-security</artifactId>   <!-- brings audit, events, tenant, web -->
             <version>${project.version}</version>
         </dependency>
 

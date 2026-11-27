@@ -22,6 +22,7 @@
         <module>common-tenant</module>
         <module>common-events</module>
         <module>common-audit</module>
-        <!-- Sprint 2, later: common-security (deferred) -->
+        <module>common-security</module>
+
     </modules>
 </project>

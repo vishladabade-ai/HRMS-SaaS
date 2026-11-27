@@ -52,6 +52,11 @@ cd ../../backend
 # → http://localhost:8081/api/v1/hello
 # → http://localhost:8081/swagger-ui.html
 
+# Dev login tokens (until identity-service exists, ADR 0009)
+java tools/dev-token/DevToken.java --init                                  # once
+TOKEN=$(java tools/dev-token/DevToken.java --platform --perms platform.plan.configure)
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/platform/modules
+
 # 3. Frontend
 cd ../frontend
 npm install

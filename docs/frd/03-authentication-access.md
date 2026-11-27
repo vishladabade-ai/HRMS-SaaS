@@ -1,5 +1,7 @@
 # FRD 03 — Authentication & Access Management
 
+> **Decision 2026-11-28 (ADR 0009):** no Keycloak. identity-service issues tokens with Spring Authorization Server; read "Keycloak" below as "identity-service". The token contract is in ADR 0009.
+
 **Owner:** identity-service + Keycloak · **Build:** Sprint 2 (JWT, gateway), Sprint 3 (users, roles)
 
 ## 1. Split of responsibilities

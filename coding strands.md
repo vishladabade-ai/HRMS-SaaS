@@ -153,18 +153,18 @@ Recommended structure:
 app/
  ├── core/
  │    ├── exceptions/
- │    │    ├── base_exception.py
- │    │    ├── business_exception.py
- │    │    ├── validation_exception.py
- │    │    ├── auth_exception.py
- │    │    └── exception_handlers.py
+ │    │    ├── base_exception.java
+ │    │    ├── business_exception.java
+ │    │    ├── validation_exception.java
+ │    │    ├── auth_exception.java
+ │    │    └── exception_handlers.java
  │    ├── middleware/
- │    │    ├── request_id.py
- │    │    ├── tenant_context.py
- │    │    └── error_middleware.py
+ │    │    ├── request_id.java
+ │    │    ├── tenant_context.java
+ │    │    └── error_middleware.java
  │    └── logging/
- │         ├── logger.py
- │         └── log_config.py
+ │         ├── logger.java
+ │         └── log_config.java
 ```
 
 Standards:

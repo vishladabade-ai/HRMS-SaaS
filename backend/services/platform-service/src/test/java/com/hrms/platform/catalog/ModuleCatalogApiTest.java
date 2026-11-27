@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hrms.common.test.db.HrmsIntegrationTest;
+import com.hrms.common.test.security.TestJwt;
+import com.hrms.common.test.security.TestJwtConfiguration;
 import com.hrms.platform.catalog.domain.DependencyGraph;
 import com.hrms.platform.catalog.domain.Module;
 import com.hrms.platform.catalog.domain.ModuleRepository;
@@ -18,13 +20,31 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcBuilderCustomizer;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Runs the real Flyway migrations on MySQL (hrms_platform_test) and exercises the catalog API. */
+/**
+ * Runs the real Flyway migrations on MySQL (hrms_platform_test) and exercises the catalog API as a
+ * platform admin (every request carries that token; see {@link ModuleCatalogSecurityTest} for 401/403).
+ */
 @HrmsIntegrationTest(properties = "hrms.test.database=hrms_platform_test")
 @AutoConfigureMockMvc
+@Import({TestJwtConfiguration.class, ModuleCatalogApiTest.PlatformAdminRequests.class})
 class ModuleCatalogApiTest {
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class PlatformAdminRequests {
+        @Bean
+        MockMvcBuilderCustomizer platformAdminToken() {
+            String token =
+                    TestJwt.platformUser().perms("platform.plan.configure").bearer();
+            return builder -> builder.defaultRequest(get("/").header("Authorization", token));
+        }
+    }
 
     @Autowired
     private MockMvc mvc;

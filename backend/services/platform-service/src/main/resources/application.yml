@@ -28,6 +28,12 @@ hrms:
   tenant:
     # Platform APIs are used by the Product Owner across all tenants, not inside one tenant.
     mode: OPTIONAL
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER:hrms-dev}
+      # Local: key made by "java tools/dev-token/DevToken.java --init". Shared envs: set JWT_JWKS_URI.
+      jwks-uri: ${JWT_JWKS_URI:}
+      public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:../.tools/dev-keys/jwt-public.pem}
 
 server:
   port: ${SERVER_PORT:8082}
