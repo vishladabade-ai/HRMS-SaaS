@@ -7,29 +7,28 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hrms.common.tenant.TenantContext;
+import com.hrms.common.tenant.TenantIsolationCheck;
 import com.hrms.common.tenant.TenantMissingException;
 import com.hrms.common.tenant.guard.TenantIsolationViolationException;
 import com.hrms.common.tenant.guard.TenantTableRegistry;
+import com.hrms.common.test.db.HrmsIntegrationTest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.task.TaskExecutor;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** The S2-02 acceptance criteria, against a real MySQL. */
-@SpringBootTest(
+@HrmsIntegrationTest(
         properties = {
+            "hrms.test.database=hrms_tenant_test",
             "spring.jpa.hibernate.ddl-auto=create-drop",
             "hrms.tenant.public-paths=/api/public/**",
         })
@@ -38,16 +37,6 @@ class TenantIsolationIntegrationTest {
 
     private static final UUID TENANT_A = UUID.fromString("0193f2c4-0000-7000-8000-00000000000a");
     private static final UUID TENANT_B = UUID.fromString("0193f2c4-0000-7000-8000-00000000000b");
-
-    @BeforeAll
-    static void requireDatabase() {
-        MySqlTestDatabase.assumeAvailable();
-    }
-
-    @DynamicPropertySource
-    static void database(DynamicPropertyRegistry registry) {
-        MySqlTestDatabase.register(registry);
-    }
 
     @Autowired
     private NoteRepository notes;
@@ -80,6 +69,14 @@ class TenantIsolationIntegrationTest {
             chain.add(c);
         }
         return chain;
+    }
+
+    @Test
+    void sharedIsolationCheckPassesForRepositoryLookups() {
+        Note a = saveAs(TENANT_A, "checked");
+
+        TenantIsolationCheck.assertOnlyVisibleTo(TENANT_A, TENANT_B, () -> notes.findById(a.getId()));
+        TenantIsolationCheck.assertOnlyVisibleTo(TENANT_A, TENANT_B, notes::count);
     }
 
     @Test

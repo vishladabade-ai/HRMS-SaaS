@@ -9,8 +9,8 @@ dependency and it switches on.
 | `common-tenant` | ✅ S2-02 | `TenantContext`, `TenantFilter` (`X-Tenant-Id`), `TenantEntity` (Hibernate `@TenantId`), SQL tenant guard (rejects unscoped reads, auto-scopes writes), tenant-aware async |
 | `common-security` | ⏸ S2-03 (deferred) | JWT → `HrmsPrincipal`, `@RequiresPermission`, method security |
 | `common-audit` | ✅ S2-04 | `AuditedEntity` / `TenantAuditedEntity` (UUIDv7 id, created/updated at+by, `version`, `deleted_at`), `@SoftDeletable`, `@Sensitive` masking, field-level `AuditEvent`s, `ActorContext` (`X-User-Id` until security) |
-| `common-events` | S2-05 | Event envelope, transactional outbox + relay, idempotent consumer |
-| `common-test` | S2-06 | Testcontainers base classes, tenant-isolation assertions, shared ArchUnit rules |
+| `common-events` | S2-05 (no broker yet) | Event envelope, transactional outbox, in-service delivery, idempotent consumer |
+| `common-test` | ✅ S2-06 | `@HrmsIntegrationTest` (real MySQL, own database per suite, skipped if none), `HrmsArchitectureRules`, `HrmsTenantArchitectureRules` (native SQL only with `@TenantSafeNativeQuery`), `TestIds`. Use with `<scope>test</scope>` |
 
 ## Using them in a service
 
@@ -44,6 +44,17 @@ Settings: `hrms.web.default-page-size` (20), `hrms.web.max-page-size` (200),
 
 ## Running the MySQL integration tests
 
-They use, in order: `HRMS_TEST_DB_URL`/`HRMS_TEST_DB_USER`/`HRMS_TEST_DB_PASSWORD` (an existing
-server, e.g. the local `.tools` MySQL with database `hrms_libtest`), then Testcontainers if Docker is
-available (CI), otherwise they are skipped.
+Annotate with `@HrmsIntegrationTest(properties = "hrms.test.database=hrms_<module>_test")`. The MySQL
+source is, in order: `HRMS_TEST_DB_URL`/`HRMS_TEST_DB_USER`/`HRMS_TEST_DB_PASSWORD` (an existing server;
+the user needs CREATE DATABASE), then Testcontainers if Docker is available (CI), otherwise the test is
+skipped. Each suite gets its own database, created on demand, never a service's real dev database.
+
+Locally (portable MySQL in `.tools`):
+
+```bash
+export HRMS_TEST_DB_URL="jdbc:mysql://127.0.0.1:3306/hrms_libtest?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectionTimeZone=UTC"
+export HRMS_TEST_DB_USER=root HRMS_TEST_DB_PASSWORD=root_local
+./mvnw verify
+```
+
+In every tenant service also add the isolation test: `TenantIsolationCheck.assertOnlyVisibleTo(tenantA, tenantB, () -> repo.findById(id))`.

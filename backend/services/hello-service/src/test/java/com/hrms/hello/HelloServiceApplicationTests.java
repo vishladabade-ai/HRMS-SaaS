@@ -2,26 +2,17 @@ package com.hrms.hello;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hrms.common.test.db.HrmsIntegrationTest;
 import com.hrms.hello.application.HelloService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * Starts the full service against a real MySQL in Docker, runs Flyway, and reads the seeded row.
- * Skipped automatically on machines without Docker; always runs in CI.
+ * Starts the full service against real MySQL in its own test database, runs the Flyway migrations
+ * and reads the seeded row. Skipped when no MySQL is available.
  */
-@SpringBootTest
-@Testcontainers(disabledWithoutDocker = true)
+@HrmsIntegrationTest(properties = "hrms.test.database=hrms_hello_test")
 class HelloServiceApplicationTests {
-
-    @Container
-    @ServiceConnection
-    static MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.4.7").withDatabaseName("hrms_hello");
 
     @Autowired
     private HelloService helloService;
@@ -30,7 +21,7 @@ class HelloServiceApplicationTests {
     void startsAndReadsFromOwnDatabase() {
         HelloService.ServiceInfo info = helloService.hello();
 
-        assertThat(info.database()).isEqualTo("hrms_hello");
+        assertThat(info.database()).isEqualTo("hrms_hello_test");
         assertThat(info.greeting()).contains("Flyway V1");
     }
 }

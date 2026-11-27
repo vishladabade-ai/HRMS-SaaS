@@ -9,35 +9,22 @@ import com.hrms.common.audit.event.AuditEvent;
 import com.hrms.common.audit.event.FieldChange;
 import com.hrms.common.audit.testapp.AuditTestApplication.CapturingPublisher;
 import com.hrms.common.tenant.TenantContext;
+import com.hrms.common.test.db.HrmsIntegrationTest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** The S2-04 acceptance criteria, against a real MySQL. */
-@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
+@HrmsIntegrationTest(properties = {"hrms.test.database=hrms_audit_test", "spring.jpa.hibernate.ddl-auto=create-drop"})
 class AuditIntegrationTest {
 
     private static final UUID TENANT_A = UUID.fromString("0193f2c4-0000-7000-8000-0000000000a1");
     private static final UUID ALICE = UUID.fromString("0193f2c4-0000-7000-8000-00000000a11c");
-
-    @BeforeAll
-    static void requireDatabase() {
-        MySqlTestDatabase.assumeAvailable();
-    }
-
-    @DynamicPropertySource
-    static void database(DynamicPropertyRegistry registry) {
-        MySqlTestDatabase.register(registry);
-    }
 
     @Autowired
     private PersonRepository people;
