@@ -72,7 +72,9 @@ mysql -uroot -h127.0.0.1 -e "ALTER USER 'root'@'localhost' IDENTIFIED BY 'root_l
 mysql -uroot -proot_local -h127.0.0.1 < deploy/local/mysql/init/01-create-databases.sql
 
 # Backend (JAVA_HOME → .tools/jdk/...)
-cd backend && ./mvnw verify && java -jar services/hello-service/target/hello-service.jar
+cd backend && ./mvnw verify
+java -jar services/hello-service/target/hello-service.jar        # :8081
+java -jar services/platform-service/target/platform-service.jar  # :8082
 
 # Frontend (PATH → .tools/node/...)
 cd frontend && npm install && npm run dev
@@ -90,6 +92,8 @@ The MySQL integration test (Testcontainers) is skipped automatically when Docker
 | S3 (SeaweedFS) | http://localhost:8333 | `hrms-local` / `hrms-local-secret` |
 | Kafka UI (`--profile tools`) | http://localhost:8089 | — |
 | MySQL | localhost:3306 | root / `root_local`; each service has its own DB `hrms_{service}` and user `{service}_svc` / `hrms_local` |
+| hello-service | http://localhost:8081/api/v1/hello | pipeline smoke test (`hrms_hello`) |
+| platform-service | http://localhost:8082/api/v1/platform/modules (Swagger: /swagger-ui.html) | module catalog (`hrms_platform`) |
 
 ## Conventions
 
