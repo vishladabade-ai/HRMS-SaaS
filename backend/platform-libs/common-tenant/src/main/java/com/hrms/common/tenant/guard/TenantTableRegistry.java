@@ -1,6 +1,6 @@
 package com.hrms.common.tenant.guard;
 
-import com.hrms.common.tenant.TenantEntity;
+import com.hrms.common.tenant.TenantScoped;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.Collection;
 import java.util.Locale;
@@ -24,7 +24,7 @@ public class TenantTableRegistry {
     public void registerFrom(EntityManagerFactory emf) {
         SessionFactoryImplementor sf = emf.unwrap(SessionFactoryImplementor.class);
         sf.getMappingMetamodel().forEachEntityDescriptor(descriptor -> {
-            if (TenantEntity.class.isAssignableFrom(descriptor.getMappedClass())
+            if (TenantScoped.class.isAssignableFrom(descriptor.getMappedClass())
                     && descriptor instanceof AbstractEntityPersister persister) {
                 register(persister.getTableName());
             }

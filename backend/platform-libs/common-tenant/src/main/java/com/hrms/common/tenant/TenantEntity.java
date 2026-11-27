@@ -17,12 +17,13 @@ import org.hibernate.annotations.TenantId;
  * index leading with {@code tenant_id}.
  */
 @MappedSuperclass
-public abstract class TenantEntity {
+public abstract class TenantEntity implements TenantScoped {
 
     @TenantId
     @Column(name = "tenant_id", nullable = false, updatable = false, columnDefinition = "BINARY(16)")
     private UUID tenantId;
 
+    @Override
     public UUID getTenantId() {
         return tenantId;
     }

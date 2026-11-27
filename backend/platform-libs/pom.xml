@@ -19,6 +19,7 @@
     <modules>
         <module>common-web</module>
         <module>common-tenant</module>
+        <module>common-audit</module>
         <!-- Sprint 2, next: common-security, common-audit, common-events, common-test -->
     </modules>
 </project>

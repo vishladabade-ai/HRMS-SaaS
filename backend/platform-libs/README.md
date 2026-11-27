@@ -7,8 +7,8 @@ dependency and it switches on.
 |---|---|---|
 | `common-web` | ✅ S2-01 | `ApiResponse<T>`, `ApiErrorResponse`, `HrmsException` types, global exception handler, `PageQuery` + `@QuerySpec` (paging/sort/filter whitelist), `Money`, correlation id |
 | `common-tenant` | ✅ S2-02 | `TenantContext`, `TenantFilter` (`X-Tenant-Id`), `TenantEntity` (Hibernate `@TenantId`), SQL tenant guard (rejects unscoped reads, auto-scopes writes), tenant-aware async |
-| `common-security` | S2-03 | JWT → `HrmsPrincipal`, `@RequiresPermission`, method security |
-| `common-audit` | S2-04 | `BaseEntity` (audit fields, version, soft delete), change-diff audit events |
+| `common-security` | ⏸ S2-03 (deferred) | JWT → `HrmsPrincipal`, `@RequiresPermission`, method security |
+| `common-audit` | ✅ S2-04 | `AuditedEntity` / `TenantAuditedEntity` (UUIDv7 id, created/updated at+by, `version`, `deleted_at`), `@SoftDeletable`, `@Sensitive` masking, field-level `AuditEvent`s, `ActorContext` (`X-User-Id` until security) |
 | `common-events` | S2-05 | Event envelope, transactional outbox + relay, idempotent consumer |
 | `common-test` | S2-06 | Testcontainers base classes, tenant-isolation assertions, shared ArchUnit rules |
 
@@ -34,6 +34,9 @@ public ApiResponse<List<EmployeeDto>> list(
 
 throw NotFoundException.of("Employee");                     // → 404 EMPLOYEE_NOT_FOUND
 ```
+
+With common-audit, extend `TenantAuditedEntity` instead of `TenantEntity` (see `docs/design/table-template.sql`)
+and never add your own `@EnableJpaAuditing`.
 
 Settings: `hrms.web.default-page-size` (20), `hrms.web.max-page-size` (200),
 `hrms.tenant.mode` (`REQUIRED`|`OPTIONAL`), `hrms.tenant.public-paths`, `hrms.tenant.guard-mode`
