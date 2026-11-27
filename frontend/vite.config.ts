@@ -13,9 +13,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // Until the gateway exists (S2-07), proxy straight to each service. Most specific path first.
-      '/api/v1/platform': { target: 'http://localhost:8082', changeOrigin: true },
-      '/api': { target: 'http://localhost:8081', changeOrigin: true },
+      // All API calls go through the gateway, exactly as in production.
+      '/api': { target: 'http://localhost:8080', changeOrigin: true },
     },
   },
   test: {

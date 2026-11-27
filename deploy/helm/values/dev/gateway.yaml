@@ -1,0 +1,25 @@
+image:
+  repository: ghcr.io/OWNER/hrms/gateway   # replace OWNER with your GitHub org/user
+  tag: latest                              # CI updates this to the commit SHA
+
+containerPort: 8080
+replicaCount: 2
+
+autoscaling:
+  enabled: false
+
+env:
+  SPRING_PROFILES_ACTIVE: prod             # Redis rate limiting, client identity headers stripped
+  PLATFORM_SERVICE_URL: http://platform-service
+  HELLO_SERVICE_URL: http://hello-service
+  ALLOWED_ORIGINS: https://app.dev.example.com
+
+envFromSecrets:
+  - gateway-redis                          # REDIS_HOST, REDIS_PASSWORD
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi

@@ -23,7 +23,7 @@
         <module>platform-libs</module>
 
         <!-- Edge: Sprint 2 -->
-        <!-- <module>gateway</module> -->
+        <module>gateway</module>
 
         <!-- Services -->
         <module>services/hello-service</module>

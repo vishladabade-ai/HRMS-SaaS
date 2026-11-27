@@ -1,0 +1,96 @@
+package com.hrms.gateway.config;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hrms.gateway.ratelimit.InMemoryRateLimitStore;
+import com.hrms.gateway.ratelimit.RateLimitFilter;
+import com.hrms.gateway.ratelimit.RateLimitStore;
+import com.hrms.gateway.ratelimit.RedisRateLimitStore;
+import java.time.Clock;
+import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsWebFilter;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
+import org.springframework.web.server.WebFilter;
+import reactor.core.publisher.Mono;
+
+/** CORS, security headers and rate limiting for everything entering the platform. */
+@Configuration(proxyBeanMethods = false)
+public class EdgeConfig {
+
+    @Bean
+    public Clock gatewayClock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    public CorsWebFilter corsWebFilter(GatewayProperties props) {
+        CorsConfiguration cors = new CorsConfiguration();
+        cors.setAllowedOrigins(props.allowedOrigins());
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        cors.setAllowedHeaders(List.of(
+                HttpHeaders.AUTHORIZATION,
+                HttpHeaders.CONTENT_TYPE,
+                "X-Correlation-Id",
+                "Idempotency-Key",
+                "If-Match"));
+        cors.setExposedHeaders(List.of(
+                "X-Correlation-Id",
+                RateLimitFilter.LIMIT_HEADER,
+                RateLimitFilter.REMAINING_HEADER,
+                HttpHeaders.RETRY_AFTER));
+        cors.setAllowCredentials(true);
+        cors.setMaxAge(3600L);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", cors);
+        return new CorsWebFilter(source);
+    }
+
+    /** Baseline browser protections on every response (API responses are JSON, never framed or sniffed). */
+    @Bean
+    public WebFilter securityHeadersFilter() {
+        return new OrderedWebFilter(Ordered.HIGHEST_PRECEDENCE + 5, (exchange, chain) -> {
+            boolean https =
+                    "https".equalsIgnoreCase(exchange.getRequest().getURI().getScheme());
+            // beforeCommit + set: overrides whatever a service sent, so each header has exactly one value
+            exchange.getResponse().beforeCommit(() -> {
+                HttpHeaders h = exchange.getResponse().getHeaders();
+                h.set("X-Content-Type-Options", "nosniff");
+                h.set("X-Frame-Options", "DENY");
+                h.set("Referrer-Policy", "no-referrer");
+                h.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+                if (https) {
+                    h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+                }
+                return Mono.empty();
+            });
+            return chain.filter(exchange);
+        });
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "hrms.gateway.rate-limit.enabled", havingValue = "true", matchIfMissing = true)
+    public RateLimitFilter rateLimitFilter(
+            GatewayProperties props,
+            ObjectProvider<ReactiveStringRedisTemplate> redis,
+            Clock clock,
+            ObjectMapper mapper) {
+        GatewayProperties.RateLimit rl = props.rateLimit();
+        RateLimitStore store =
+                switch (rl.store()) {
+                    case "redis" ->
+                        new RedisRateLimitStore(redis.getObject(), rl.requestsPerWindow(), rl.window(), clock);
+                    case "memory" -> new InMemoryRateLimitStore(rl.requestsPerWindow(), rl.window(), clock);
+                    default ->
+                        throw new IllegalStateException(
+                                "hrms.gateway.rate-limit.store must be 'memory' or 'redis', got '" + rl.store() + "'");
+                };
+        return new RateLimitFilter(store, mapper);
+    }
+}

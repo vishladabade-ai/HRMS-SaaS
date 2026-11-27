@@ -56,7 +56,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: service-jars
-          path: backend/services/*/target/*.jar
+          # Common root is backend/, so paths are kept as services/<name>/target/… and gateway/target/…
+          path: |
+            backend/services/*/target/*.jar
+            backend/gateway/target/*.jar
           retention-days: 1
 
   frontend:
@@ -86,16 +89,22 @@ jobs:
       packages: write
     strategy:
       matrix:
-        service: [hello-service, platform-service]
+        include:
+          - service: gateway
+            dockerfile: gateway/Dockerfile
+          - service: hello-service
+            dockerfile: services/hello-service/Dockerfile
+          - service: platform-service
+            dockerfile: services/platform-service/Dockerfile
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: service-jars
-          path: backend/services
+          path: backend
       - name: Build image
         working-directory: backend
-        run: docker build -f services/${{ matrix.service }}/Dockerfile -t $IMAGE_PREFIX/${{ matrix.service }}:${{ github.sha }} .
+        run: docker build -f ${{ matrix.dockerfile }} -t $IMAGE_PREFIX/${{ matrix.service }}:${{ github.sha }} .
       - name: Scan image (Trivy)
         uses: aquasecurity/trivy-action@0.28.0
         with:

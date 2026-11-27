@@ -1,0 +1,18 @@
+# Production / shared environments: Redis-backed rate limiting across gateway instances,
+# and identity headers from clients are never trusted.
+spring:
+  autoconfigure:
+    exclude: ""   # a plain empty string: an empty YAML list would not override the default
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      ssl:
+        enabled: ${REDIS_SSL:true}
+
+hrms:
+  gateway:
+    trust-client-identity-headers: false
+    rate-limit:
+      store: redis

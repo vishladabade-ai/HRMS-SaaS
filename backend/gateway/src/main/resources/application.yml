@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000      # ms; unreachable service → 503 quickly
+            response-timeout: 30s      # slow service → 504
+  autoconfigure:
+    # Local default: in-memory rate limiting, so no Redis connection is attempted.
+    # application-prod.yml (or env SPRING_AUTOCONFIGURE_EXCLUDE='') re-enables Redis.
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+hrms:
+  gateway:
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
+    # true ONLY for local development until login (S2-03) exists. Shared environments: false.
+    trust-client-identity-headers: ${TRUST_CLIENT_IDENTITY_HEADERS:true}
+    rate-limit:
+      enabled: true
+      store: memory
+      requests-per-window: ${RATE_LIMIT_REQUESTS:300}
+      window: ${RATE_LIMIT_WINDOW:60s}
+    routes:
+      platform:
+        path-prefix: /api/v1/platform
+        uri: ${PLATFORM_SERVICE_URL:http://localhost:8082}
+      hello:
+        path-prefix: /api/v1/hello
+        uri: ${HELLO_SERVICE_URL:http://localhost:8081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    tags:
+      service: ${spring.application.name}
+
+logging:
+  level:
+    root: INFO
+    com.hrms: DEBUG
+    hrms.gateway.access: INFO
