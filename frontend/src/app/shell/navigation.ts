@@ -15,6 +15,20 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Home', section: 'Main' },
+  {
+    to: '/platform/tenants',
+    label: 'Tenants',
+    section: 'Platform',
+    userType: 'PLATFORM',
+    anyPermission: ['platform.tenant.view'],
+  },
+  {
+    to: '/platform/plans',
+    label: 'Plans',
+    section: 'Platform',
+    userType: 'PLATFORM',
+    anyPermission: ['platform.plan.configure', 'platform.tenant.create', 'platform.tenant.view'],
+  },
   { to: '/system-status', label: 'System status', section: 'Platform', userType: 'PLATFORM' },
 ];
 

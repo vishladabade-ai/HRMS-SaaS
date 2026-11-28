@@ -1,3 +1,5 @@
+@import './components.css';
+
 :root {
   color-scheme: light dark;
   font-family:
@@ -20,6 +22,14 @@
   --color-error-text: #9b1c1c;
   --color-warning-bg: #fff6db;
   --color-warning-text: #6b4e00;
+  --color-success-bg: #e3f5e9;
+  --color-success-text: #17663a;
+  --color-info-bg: #e5effd;
+  --color-info-text: #1d4ea8;
+  --color-neutral-bg: #eceef2;
+  --color-neutral-text: #414a59;
+  --color-danger: #c62828;
+  --color-danger-text: #ffffff;
   --radius: 8px;
   --topbar-height: 56px;
   --sidenav-width: 232px;
@@ -39,6 +49,14 @@
     --color-error-text: #f5b5b5;
     --color-warning-bg: #3a321a;
     --color-warning-text: #f2d98a;
+    --color-success-bg: #173a26;
+    --color-success-text: #9be0b5;
+    --color-info-bg: #1b2d4d;
+    --color-info-text: #a9c6f7;
+    --color-neutral-bg: #2a303b;
+    --color-neutral-text: #c3c9d4;
+    --color-danger: #e57373;
+    --color-danger-text: #1b0d0d;
   }
 }
 
