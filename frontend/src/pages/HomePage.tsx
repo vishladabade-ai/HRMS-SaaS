@@ -1,13 +1,31 @@
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/shared/auth/useAuth';
 
 export function HomePage() {
   const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
   if (!user) return null;
   const firstName = user.name.split(/\s+/)[0] ?? user.name;
+  const justActivated = params.has('welcome');
 
   return (
     <>
       <h1 className="page-title">Welcome, {firstName}</h1>
+      {justActivated && (
+        <div className="alert alert--success" role="status">
+          <span>
+            Your account is ready. Next time, sign in with {user.email ?? 'your email'} and your new
+            password.
+          </span>
+          <button
+            type="button"
+            className="button button--ghost"
+            onClick={() => setParams({}, { replace: true })}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       <section className="card" aria-labelledby="account-heading">
         <h2 id="account-heading">Your account</h2>
         <dl className="details">

@@ -146,7 +146,16 @@ export const platformApi = {
   listPlans: (signal?: AbortSignal) => api.get<Plan[]>(`${BASE}/plans`, { signal }),
   publishPlan: (id: string) =>
     api.post<Plan>(`${BASE}/plans/${encodeURIComponent(id)}/actions/publish`),
+  /** identity-service: new one-time link for a user who has not set a password yet. */
+  resendInvitation: (email: string) =>
+    api.post<InvitationSent>('/api/v1/identity/invitations', { email }),
 };
+
+export interface InvitationSent {
+  userId: string;
+  email: string;
+  expiresAt: string;
+}
 
 export const PERMS = {
   tenantView: 'platform.tenant.view',

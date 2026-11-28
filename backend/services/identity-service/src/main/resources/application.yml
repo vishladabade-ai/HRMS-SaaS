@@ -54,6 +54,13 @@ hrms:
     lockout:
       max-attempts: 5
       duration: 15m
+    invitations:
+      ttl: 72h
+      accept-url: ${INVITE_ACCEPT_URL:http://localhost:8083/invite}
+      app-url: ${WEB_APP_URL:http://localhost:5173/}
+      # LOCAL DEVELOPMENT ONLY: write invitation links to the log (no email yet). The link is a
+      # credential: shared environments leave this false and use the notification service.
+      log-links: ${INVITE_LOG_LINKS:true}
     bootstrap:
       # LOCAL DEVELOPMENT DEFAULTS. Shared environments: IDENTITY_BOOTSTRAP=true only for the first
       # deployment, with PLATFORM_ADMIN_PASSWORD from the secrets manager, and no demo tenant.

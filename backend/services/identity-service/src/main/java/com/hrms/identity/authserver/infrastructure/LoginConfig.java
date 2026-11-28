@@ -36,7 +36,8 @@ public class LoginConfig {
         SimpleUrlAuthenticationFailureHandler backToForm = new SimpleUrlAuthenticationFailureHandler("/login?error");
         IdentityProperties.Lockout lockout = props.lockout();
 
-        http.securityMatcher("/login", "/logout", "/error", "/default-ui.css")
+        // /invite: set-password page for invited users (public; the one-time token is the proof)
+        http.securityMatcher("/login", "/logout", "/error", "/default-ui.css", "/invite")
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
                 // No loginPage(...): that would switch off the generated page; its default URL is /login.
                 .formLogin(form -> form.successHandler((request, response, authentication) -> {

@@ -6,13 +6,18 @@ import { useAuth } from './useAuth';
 import { wasSignedIn } from './session';
 
 /**
- * Shows the app only to a signed-in user. After a page reload (tokens are in memory only) it signs
- * the user in again silently: identity-service still has their session, so no password is asked.
+ * Shows the app only to a signed-in user. It signs the user in without asking for a password when
+ * identity-service already has their session:
+ * - after a page reload (tokens are in memory only);
+ * - right after they set their password from an invitation (identity-service sends them to
+ *   `/?welcome=1`, already signed in there).
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, login } = useAuth();
   const location = useLocation();
-  const [silent] = useState(() => !user && wasSignedIn());
+  const [silent] = useState(
+    () => !user && (wasSignedIn() || new URLSearchParams(location.search).has('welcome')),
+  );
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {

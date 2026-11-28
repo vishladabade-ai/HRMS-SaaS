@@ -13,6 +13,25 @@
   white-space: nowrap;
 }
 
+.alert--success {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 720px;
+  margin-bottom: 16px;
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.button--small {
+  min-height: 30px;
+  margin-top: 6px;
+  padding: 0 10px;
+  font-size: 0.85rem;
+}
+
 .button--danger {
   background: var(--color-danger);
   color: var(--color-danger-text);

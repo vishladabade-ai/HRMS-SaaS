@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title th:text="${title} + ' · HRMS'">HRMS</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f6f8; --surface: #fff; --border: #dfe2e7; --text: #1d2330; --muted: #5c6575;
+      --primary: #2f5bd3; --primary-text: #fff; --error-bg: #fdecec; --error-text: #9b1c1c;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; line-height: 1.5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151b; --surface: #1b1f27; --border: #2c323d; --text: #e6e9ef; --muted: #9aa3b2;
+        --primary: #6b8ff0; --primary-text: #0d1220; --error-bg: #3a1c1f; --error-text: #f5b5b5;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px;
+      background: var(--bg); color: var(--text); }
+    main { width: 100%; max-width: 420px; padding: 32px 24px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; }
+    .brand { font-weight: 800; letter-spacing: .04em; color: var(--primary); font-size: 1.4rem; }
+    h1 { font-size: 1.35rem; margin: 8px 0; }
+    .muted { color: var(--muted); }
+    .small { font-size: .85rem; }
+    label { display: block; font-weight: 600; margin: 16px 0 4px; }
+    input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+    input[readonly] { background: var(--bg); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    button, .button { display: inline-flex; align-items: center; justify-content: center; width: 100%;
+      min-height: 40px; margin-top: 20px; border: 0; border-radius: 8px; background: var(--primary);
+      color: var(--primary-text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .alert { margin: 16px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--error-bg);
+      color: var(--error-text); }
+    .alert ul { margin: 0; padding-left: 18px; }
+    ul.rules { margin: 6px 0 0; padding-left: 18px; }
+  </style>
+</head>
+</html>

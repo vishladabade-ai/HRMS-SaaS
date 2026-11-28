@@ -27,6 +27,7 @@ public class TenantProvisioningService {
     private final UserAccountRepository users;
     private final RoleRepository roles;
     private final BootstrapService bootstrap;
+    private final InvitationService invitations;
     private final Clock clock;
 
     public TenantProvisioningService(
@@ -34,11 +35,13 @@ public class TenantProvisioningService {
             UserAccountRepository users,
             RoleRepository roles,
             BootstrapService bootstrap,
+            InvitationService invitations,
             Clock clock) {
         this.tenants = tenants;
         this.users = users;
         this.roles = roles;
         this.bootstrap = bootstrap;
+        this.invitations = invitations;
         this.clock = clock;
     }
 
@@ -66,6 +69,7 @@ public class TenantProvisioningService {
         admin.assign(roles.findByTenantIdAndCode(tenantId, RoleTemplates.SUPER_HR_ADMIN.code())
                 .orElseThrow());
         users.save(admin);
+        invitations.issue(admin, true); // sent after commit; a redelivered event never reaches here
         log.info("Invited primary admin {} for tenant {} ({})", admin.getId(), tenantId, code);
     }
 

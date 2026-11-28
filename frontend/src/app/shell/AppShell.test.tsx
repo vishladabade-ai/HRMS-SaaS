@@ -80,6 +80,28 @@ describe('app shell', () => {
     expect(screen.getByRole('button', { name: 'Sign in again' })).toBeInTheDocument();
   });
 
+  it('signs a newly activated user in without the sign-in screen', async () => {
+    const assign = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign } as Location);
+    renderApp('/?welcome=1');
+
+    expect(screen.getByRole('heading', { name: 'Signing you in…' })).toBeInTheDocument();
+    await vi.waitFor(() => expect(assign).toHaveBeenCalled());
+    expect(new URL(assign.mock.calls[0]?.[0] as string).pathname).toBe('/oauth2/authorize');
+    const pending = JSON.parse(sessionStorage.getItem('hrms.oauth.pending') ?? '{}') as {
+      returnTo?: string;
+    };
+    expect(pending.returnTo).toBe('/?welcome=1');
+  });
+
+  it('greets a newly activated user once they are in', () => {
+    signIn(TENANT_CLAIMS, 'meera@acme.local');
+    renderApp('/?welcome=1');
+    expect(screen.getByRole('status')).toHaveTextContent('Your account is ready');
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText(/Your account is ready/)).not.toBeInTheDocument();
+  });
+
   it('opens and closes the menu on small screens', () => {
     signIn();
     renderApp();

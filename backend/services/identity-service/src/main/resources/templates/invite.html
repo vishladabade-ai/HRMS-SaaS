@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Set your password')}"></head>
+<body>
+<main>
+  <div class="brand" aria-hidden="true">HRMS</div>
+  <h1>Welcome, <span th:text="${invitation.name}">Alice</span></h1>
+  <p class="muted">Choose a password to finish setting up your account.</p>
+
+  <div class="alert" role="alert" th:if="${!errors.isEmpty()}">
+    <ul><li th:each="e : ${errors}" th:text="${e}">Use at least 10 characters.</li></ul>
+  </div>
+
+  <form method="post" th:action="@{/invite}" novalidate>
+    <input type="hidden" name="token" th:value="${token}" />
+
+    <label for="email">Email (your sign-in name)</label>
+    <input id="email" type="email" th:value="${invitation.email}" readonly autocomplete="username" />
+
+    <label for="password">New password</label>
+    <input id="password" name="password" type="password" required minlength="10" maxlength="72"
+           autocomplete="new-password" aria-describedby="rules" autofocus />
+    <ul id="rules" class="rules small muted">
+      <li>At least 10 characters, with a letter and a digit</li>
+      <li>Not your name or email address</li>
+    </ul>
+
+    <label for="confirm">Confirm password</label>
+    <input id="confirm" name="confirmPassword" type="password" required maxlength="72" autocomplete="new-password" />
+
+    <button type="submit">Set password and continue</button>
+  </form>
+  <p class="small muted">
+    This link works once and expires on
+    <time th:datetime="${invitation.expiresAt}" th:text="${expiresText}">1 Dec 2026, 10:00 UTC</time>.
+  </p>
+</main>
+</body>
+</html>

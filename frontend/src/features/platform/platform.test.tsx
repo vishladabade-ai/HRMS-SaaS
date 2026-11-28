@@ -453,6 +453,61 @@ describe('plans', () => {
   });
 });
 
+describe('resend invitation', () => {
+  function renderDetail() {
+    return renderPage(
+      <TenantDetailPage />,
+      `/platform/tenants/${TENANT_ID}`,
+      '/platform/tenants/:id',
+    );
+  }
+  const detailHandlers = {
+    [`GET /api/v1/platform/tenants/${TENANT_ID}`]: () => ok(tenant()),
+    [`GET /api/v1/platform/tenants/${TENANT_ID}/entitlements`]: () => ok(entitlements()),
+    [`GET /api/v1/platform/tenants/${TENANT_ID}/status-history`]: () => ok(history),
+  };
+
+  it('sends a new link to the primary admin', async () => {
+    signInWith(ALL_PLATFORM_PERMS);
+    const requests = mockApi({
+      ...detailHandlers,
+      'POST /api/v1/identity/invitations': () => ({
+        status: 202,
+        body: {
+          data: { userId: 'u', email: 'bill@initech.in', expiresAt: '2026-12-01T10:00:00Z' },
+        },
+      }),
+    });
+    renderDetail();
+    fireEvent.click(await screen.findByRole('button', { name: 'Resend invitation' }));
+
+    expect(await screen.findByText(/New invitation sent to bill@initech.in/)).toBeInTheDocument();
+    expect(requests.find((r) => r.method === 'POST')?.body).toEqual({ email: 'bill@initech.in' });
+  });
+
+  it('explains when the admin has already set a password', async () => {
+    signInWith(ALL_PLATFORM_PERMS);
+    mockApi({
+      ...detailHandlers,
+      'POST /api/v1/identity/invitations': () =>
+        fail(409, 'USER_NOT_INVITED', 'This user has already accepted an invitation'),
+    });
+    renderDetail();
+    fireEvent.click(await screen.findByRole('button', { name: 'Resend invitation' }));
+    expect(
+      await screen.findByText('Bill Lumbergh has already set a password and can sign in.'),
+    ).toBeInTheDocument();
+  });
+
+  it('is hidden without platform.tenant.update', async () => {
+    signInWith(['platform.tenant.view']);
+    mockApi(detailHandlers);
+    renderDetail();
+    await screen.findByRole('heading', { name: /Initech Ltd/ });
+    expect(screen.queryByRole('button', { name: 'Resend invitation' })).not.toBeInTheDocument();
+  });
+});
+
 describe('permission guard', () => {
   it('shows "No access" instead of the page', () => {
     signInWith([]);

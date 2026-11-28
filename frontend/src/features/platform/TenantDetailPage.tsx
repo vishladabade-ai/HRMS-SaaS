@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, SkeletonBlock } from '@/shared/ui/states';
 import { humanize } from '@/shared/ui/format';
 import { StatusBadge } from '@/shared/ui/StatusBadge';
 import { PERMS, platformApi } from './api';
+import { ResendInvitationButton } from './ResendInvitationButton';
 import { EditTenantDialog, StatusChangeDialog } from './TenantActions';
 
 type OpenDialog = 'edit' | 'suspend' | 'reactivate' | null;
@@ -105,6 +106,14 @@ export function TenantDetailPage() {
                   {t.primaryAdmin.name}
                   <br />
                   <span className="muted">{t.primaryAdmin.email}</span>
+                  {hasPermission(PERMS.tenantUpdate) && t.status !== 'CLOSED' && (
+                    <div>
+                      <ResendInvitationButton
+                        email={t.primaryAdmin.email}
+                        name={t.primaryAdmin.name}
+                      />
+                    </div>
+                  )}
                 </dd>
               </dl>
             </section>
