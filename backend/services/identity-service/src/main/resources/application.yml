@@ -27,6 +27,16 @@ spring:
 hrms:
   tenant:
     mode: OPTIONAL          # login has no tenant yet; tenant users get theirs from the token
+  security:
+    # Pushed events are authenticated by HMAC signature, not user tokens (ADR 0003). Never routed by the gateway.
+    public-paths: /internal/events
+  events:
+    http:
+      receiver:
+        enabled: true
+        secrets:
+          # one shared secret per sending service; shared environments: from the secrets manager
+          platform-service: ${PLATFORM_EVENTS_SECRET:local-dev-platform-events-secret}
   identity:
     issuer: ${IDENTITY_ISSUER:http://localhost:8083}
     access-token-ttl: 15m

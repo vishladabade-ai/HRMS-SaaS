@@ -34,6 +34,15 @@ hrms:
       # Local: key made by "java tools/dev-token/DevToken.java --init". Shared envs: set JWT_JWKS_URI.
       jwks-uri: ${JWT_JWKS_URI:}
       public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:../.tools/dev-keys/jwt-public.pem}
+  events:
+    http:
+      subscriptions:
+        # identity-service creates roles + invites the admin for new tenants and blocks logins of
+        # suspended ones. Keep each entry complete here (env vars only override the values).
+        - name: identity-service
+          url: ${IDENTITY_EVENTS_URL:http://localhost:8083/internal/events}
+          event-types: platform.tenant.*
+          secret: ${IDENTITY_EVENTS_SECRET:local-dev-platform-events-secret}
 
 server:
   port: ${SERVER_PORT:8082}

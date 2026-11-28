@@ -1,6 +1,8 @@
 package com.hrms.identity.account.application;
 
 import com.hrms.common.web.error.Exceptions.NotFoundException;
+import com.hrms.identity.account.domain.TenantState;
+import com.hrms.identity.account.domain.TenantStateRepository;
 import com.hrms.identity.account.domain.UserAccount;
 import com.hrms.identity.account.domain.UserAccountRepository;
 import java.time.Clock;
@@ -22,19 +24,35 @@ public class AccountService {
     private static final Logger log = LoggerFactory.getLogger(AccountService.class);
 
     private final UserAccountRepository users;
+    private final TenantStateRepository tenantStates;
     private final Clock clock;
 
-    public AccountService(UserAccountRepository users, Clock clock) {
+    public AccountService(UserAccountRepository users, TenantStateRepository tenantStates, Clock clock) {
         this.users = users;
+        this.tenantStates = tenantStates;
         this.clock = clock;
     }
 
-    /** Login lookup by email (case-insensitive). */
+    /**
+     * Login lookup by email (case-insensitive). Users of a SUSPENDED or CLOSED tenant are disabled
+     * (FRD 01 PLT-005). A tenant without a synced status yet is not blocked.
+     */
     @Transactional(readOnly = true)
     public Optional<LoginAccount> findForLogin(String email) {
         return users.findByEmail(UserAccount.normalizeEmail(email))
-                .map(u ->
-                        new LoginAccount(u.getId(), u.getPasswordHash(), u.canLogIn(), u.isLocked(Instant.now(clock))));
+                .map(u -> new LoginAccount(
+                        u.getId(),
+                        u.getPasswordHash(),
+                        u.canLogIn() && tenantAllowsLogin(u),
+                        u.isLocked(Instant.now(clock))));
+    }
+
+    private boolean tenantAllowsLogin(UserAccount user) {
+        return user.getTenantId() == null
+                || tenantStates
+                        .findById(user.getTenantId())
+                        .map(TenantState::allowsLogin)
+                        .orElse(true);
     }
 
     /** Called on every wrong password; locks the account after too many. Own transaction: a failed login rolls nothing back. */

@@ -1,1 +1,2 @@
 com.hrms.common.events.autoconfigure.HrmsEventsAutoConfiguration
+com.hrms.common.events.autoconfigure.HrmsHttpEventsAutoConfiguration
