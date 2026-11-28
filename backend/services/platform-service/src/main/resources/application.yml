@@ -30,7 +30,7 @@ hrms:
     mode: OPTIONAL
   security:
     jwt:
-      issuer: ${JWT_ISSUER:hrms-dev}
+      issuer: ${JWT_ISSUER:http://localhost:8083}
       # Local: key made by "java tools/dev-token/DevToken.java --init". Shared envs: set JWT_JWKS_URI.
       jwks-uri: ${JWT_JWKS_URI:}
       public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:../.tools/dev-keys/jwt-public.pem}

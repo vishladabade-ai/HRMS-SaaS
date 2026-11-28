@@ -42,7 +42,7 @@ Maven itself is **not** required; use the wrapper (`backend/mvnw`, `backend\mvnw
 # 1. Infrastructure
 cd deploy/local
 cp .env.example .env
-docker compose up -d                 # MySQL, Kafka, Redis, Keycloak, S3, OpenSearch, Mailpit
+docker compose up -d                 # MySQL, Kafka, Redis, S3, OpenSearch, Mailpit
 
 # 2. Backend
 cd ../../backend
@@ -52,7 +52,8 @@ cd ../../backend
 # → http://localhost:8081/api/v1/hello
 # → http://localhost:8081/swagger-ui.html
 
-# Dev login tokens (until identity-service exists, ADR 0009)
+# Login tokens: real ones come from identity-service (browser login, PKCE). For scripts and
+# curl, DevToken signs tokens with the same local key (ADR 0009):
 java tools/dev-token/DevToken.java --init                                  # once
 TOKEN=$(java tools/dev-token/DevToken.java --platform --perms platform.plan.configure)
 curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/platform/modules
@@ -81,6 +82,7 @@ cd backend && ./mvnw verify
 java -jar gateway/target/gateway.jar                            # :8080 (start after the services)
 java -jar services/hello-service/target/hello-service.jar        # :8081
 java -jar services/platform-service/target/platform-service.jar  # :8082
+java -jar services/identity-service/target/identity-service.jar  # :8083 (login)
 
 # Frontend (PATH → .tools/node/...)
 cd frontend && npm install && npm run dev
@@ -92,7 +94,6 @@ The MySQL integration test (Testcontainers) is skipped automatically when Docker
 
 | Service | URL | Login |
 |---|---|---|
-| Keycloak | http://localhost:8180 | `admin` / `admin_local` |
 | Mailpit (test inbox) | http://localhost:8025 | — |
 | OpenSearch | http://localhost:9200 | — |
 | S3 (SeaweedFS) | http://localhost:8333 | `hrms-local` / `hrms-local-secret` |
@@ -101,6 +102,7 @@ The MySQL integration test (Testcontainers) is skipped automatically when Docker
 | **gateway** | http://localhost:8080 (all /api/** traffic; the frontend uses it) | routing, CORS, rate limit |
 | hello-service | http://localhost:8081/api/v1/hello | pipeline smoke test (`hrms_hello`) |
 | platform-service | http://localhost:8082/api/v1/platform/modules (Swagger: /swagger-ui.html) | module catalog (`hrms_platform`) |
+| identity-service | http://localhost:8083 — login page /login, discovery /.well-known/openid-configuration, keys /oauth2/jwks | login and tokens (`hrms_identity`). Local accounts: `owner@hrms.local` / `Owner@12345` (Product Owner), `admin@acme.local` / `Admin@12345` (demo tenant admin) |
 
 ## Conventions
 

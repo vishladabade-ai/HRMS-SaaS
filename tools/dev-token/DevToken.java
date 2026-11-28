@@ -35,7 +35,7 @@ public class DevToken {
     public static void main(String[] args) throws Exception {
         String tenant = null;
         String user = UUID.randomUUID().toString();
-        String issuer = "hrms-dev";
+        String issuer = "http://localhost:8083"; // identity-service's issuer, so dev tokens and real ones are interchangeable
         String name = "Dev User";
         boolean platform = false;
         boolean init = false;

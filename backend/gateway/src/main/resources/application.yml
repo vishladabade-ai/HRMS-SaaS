@@ -25,7 +25,7 @@ hrms:
     # Identity headers come only from validated tokens (TokenIdentityFilter); client values are stripped.
     trust-client-identity-headers: false
     jwt:
-      issuer: ${JWT_ISSUER:hrms-dev}
+      issuer: ${JWT_ISSUER:http://localhost:8083}
       # Local: key made by "java tools/dev-token/DevToken.java --init". Shared envs: set JWT_JWKS_URI.
       jwks-uri: ${JWT_JWKS_URI:}
       public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:../.tools/dev-keys/jwt-public.pem}
@@ -41,6 +41,9 @@ hrms:
       platform:
         path-prefix: /api/v1/platform
         uri: ${PLATFORM_SERVICE_URL:http://localhost:8082}
+      identity:
+        path-prefix: /api/v1/identity
+        uri: ${IDENTITY_SERVICE_URL:http://localhost:8083}
       hello:
         path-prefix: /api/v1/hello
         uri: ${HELLO_SERVICE_URL:http://localhost:8081}

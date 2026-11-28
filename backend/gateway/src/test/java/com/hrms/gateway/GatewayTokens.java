@@ -20,7 +20,7 @@ import java.util.UUID;
  */
 final class GatewayTokens {
 
-    static final String ISSUER = "hrms-dev";
+    static final String ISSUER = "http://localhost:8083";
     private static final RSAKey KEY = generate();
     private static final RSAKey STRANGER = generate();
     private static Path pem;

@@ -4,7 +4,7 @@
 #   docker compose --profile tools up -d       # + Kafka UI
 #
 # Ports (host):
-#   3306 MySQL | 9092 Kafka | 8085 Schema Registry | 6379 Redis | 8180 Keycloak
+#   3306 MySQL | 9092 Kafka | 8085 Schema Registry | 6379 Redis
 #   8333 S3 (SeaweedFS) | 9200 OpenSearch | 8025 Mailpit UI | 1025 SMTP | 8089 Kafka UI
 
 name: hrms
@@ -72,21 +72,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-
-  keycloak:
-    image: quay.io/keycloak/keycloak:26.3.0
-    command: ["start-dev", "--http-port=8180", "--health-enabled=true"]
-    depends_on:
-      mysql:
-        condition: service_healthy
-    environment:
-      KC_DB: mysql
-      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak
-      KC_DB_USERNAME: keycloak
-      KC_DB_PASSWORD: hrms_local
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
-    ports: ["8180:8180"]
 
   s3:
     # S3-compatible object store for local dev (MinIO no longer publishes public images).

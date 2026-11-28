@@ -96,6 +96,8 @@ jobs:
             dockerfile: services/hello-service/Dockerfile
           - service: platform-service
             dockerfile: services/platform-service/Dockerfile
+          - service: identity-service
+            dockerfile: services/identity-service/Dockerfile
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

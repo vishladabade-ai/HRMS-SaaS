@@ -12,6 +12,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -36,6 +38,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @EnableConfigurationProperties(HrmsSecurityProperties.class)
 public class HrmsSecurityAutoConfiguration {
 
+    public static final int API_CHAIN_ORDER = Ordered.LOWEST_PRECEDENCE - 100;
+
     @Bean
     public SecurityErrorWriter securityErrorWriter(ObjectMapper mapper) {
         return new SecurityErrorWriter(mapper);
@@ -47,8 +51,13 @@ public class HrmsSecurityAutoConfiguration {
         return new HrmsJwtConverter();
     }
 
+    /**
+     * The API chain. Lowest priority and matching everything, so a service can put more specific
+     * chains in front of it (identity-service's login and OAuth2 endpoints) without replacing it.
+     */
     @Bean
-    @ConditionalOnMissingBean(SecurityFilterChain.class)
+    @Order(API_CHAIN_ORDER)
+    @ConditionalOnMissingBean(name = "hrmsSecurityFilterChain")
     public SecurityFilterChain hrmsSecurityFilterChain(
             HttpSecurity http, HrmsSecurityProperties props, SecurityErrorWriter errors, HrmsJwtConverter converter)
             throws Exception {

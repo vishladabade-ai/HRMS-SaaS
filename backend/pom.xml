@@ -28,7 +28,7 @@
         <!-- Services -->
         <module>services/hello-service</module>
         <module>services/platform-service</module>
-        <!-- <module>services/identity-service</module>      Sprint 3 -->
+        <module>services/identity-service</module>
         <!-- <module>services/audit-service</module>         Sprint 3 -->
         <!-- <module>services/config-service</module>        Sprint 3 -->
     </modules>
