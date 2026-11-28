@@ -1,57 +1,47 @@
+import { ClearOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import {
+  Button,
+  Card,
+  Flex,
+  Input,
+  Select,
+  Space,
+  Table,
+  Tooltip,
+  Typography,
+  theme,
+  type TableColumnsType,
+  type TablePaginationConfig,
+} from 'antd';
+import type { SorterResult } from 'antd/es/table/interface';
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApiQuery } from '@/shared/api/useApiQuery';
 import { useAuth } from '@/shared/auth/useAuth';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
-import { formatDate } from '@/shared/ui/format';
-import { Pagination } from '@/shared/ui/Pagination';
-import { EmptyState, ErrorState, SkeletonRows } from '@/shared/ui/states';
-import { humanize } from '@/shared/ui/format';
+import { formatDate, formatDateTime, humanize } from '@/shared/ui/format';
+import { PageHeader } from '@/shared/ui/PageHeader';
+import { EmptyState, ErrorState } from '@/shared/ui/states';
 import { StatusBadge } from '@/shared/ui/StatusBadge';
 import {
   PERMS,
   platformApi,
   TENANT_STATUSES,
-  type TenantListQuery,
   type TenantSort,
   type TenantStatus,
+  type TenantSummary,
 } from './api';
-
-const SIZES = [10, 20, 50];
-const COLUMNS: {
-  key: TenantSort | 'country' | 'signupSource';
-  label: string;
-  sortable: boolean;
-}[] = [
-  { key: 'name', label: 'Name', sortable: true },
-  { key: 'code', label: 'Code', sortable: true },
-  { key: 'status', label: 'Status', sortable: true },
-  { key: 'country', label: 'Country', sortable: false },
-  { key: 'signupSource', label: 'Source', sortable: false },
-  { key: 'createdAt', label: 'Created', sortable: true },
-];
-
-/** Reads list state from the URL so refresh, back and shared links keep page, filter and sort. */
-function readQuery(params: URLSearchParams): TenantListQuery {
-  const sort = params.get('sort') as TenantSort | null;
-  const status = params.get('status') as TenantStatus | null;
-  const size = Number(params.get('size'));
-  return {
-    page: Math.max(0, Number(params.get('page')) || 0),
-    size: SIZES.includes(size) ? size : 20,
-    q: params.get('q') ?? undefined,
-    status: status && TENANT_STATUSES.includes(status) ? status : undefined,
-    sort: sort && ['name', 'code', 'createdAt', 'status'].includes(sort) ? sort : 'createdAt',
-    direction: params.get('dir') === 'asc' ? 'asc' : 'desc',
-  };
-}
+import { PAGE_SIZES, readTenantQuery } from './tenantListQuery';
 
 export function TenantsPage() {
   const { hasPermission } = useAuth();
+  const { token } = theme.useToken();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const query = readQuery(params);
+  const query = readTenantQuery(params);
   const [search, setSearch] = useState(query.q ?? '');
   const debouncedSearch = useDebouncedValue(search.trim());
+  const canCreate = hasPermission(PERMS.tenantCreate);
 
   const update = (changes: Record<string, string | number | undefined>, resetPage = true) => {
     const next = new URLSearchParams(params);
@@ -69,150 +59,229 @@ export function TenantsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 
-  const key = JSON.stringify(query);
-  const { data, meta, error, isLoading, isRefreshing, reload } = useApiQuery(key, (signal) =>
-    platformApi.listTenants(query, signal),
+  const { data, meta, error, isLoading, isRefreshing, reload } = useApiQuery(
+    JSON.stringify(query),
+    (signal) => platformApi.listTenants(query, signal),
   );
 
-  const sortBy = (column: TenantSort) => {
-    const direction = query.sort === column && query.direction === 'asc' ? 'desc' : 'asc';
-    update({ sort: column, dir: direction });
+  const order = (column: TenantSort) =>
+    query.sort === column ? (query.direction === 'asc' ? 'ascend' : 'descend') : null;
+
+  const columns: TableColumnsType<TenantSummary> = [
+    {
+      title: 'Organisation',
+      dataIndex: 'name',
+      key: 'name',
+      sorter: true,
+      sortOrder: order('name'),
+      ellipsis: true,
+      render: (_: unknown, t) => (
+        <Link to={`/platform/tenants/${t.id}`} style={{ fontWeight: 600 }}>
+          {t.name}
+        </Link>
+      ),
+    },
+    {
+      title: 'Code',
+      dataIndex: 'code',
+      key: 'code',
+      sorter: true,
+      sortOrder: order('code'),
+      width: 190,
+      responsive: ['sm'],
+      render: (code: string) => <Typography.Text code>{code}</Typography.Text>,
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      sorter: true,
+      sortOrder: order('status'),
+      width: 140,
+      render: (status: string) => <StatusBadge status={status} />,
+    },
+    { title: 'Country', dataIndex: 'country', key: 'country', width: 100, responsive: ['md'] },
+    {
+      title: 'Source',
+      dataIndex: 'signupSource',
+      key: 'signupSource',
+      width: 120,
+      responsive: ['lg'],
+      render: (s: string) => humanize(s),
+    },
+    {
+      title: 'Created',
+      dataIndex: 'createdAt',
+      key: 'createdAt',
+      sorter: true,
+      sortOrder: order('createdAt'),
+      width: 150,
+      responsive: ['md'],
+      render: (iso: string) => (
+        <Tooltip title={formatDateTime(iso)}>
+          <span className="tabular">{formatDate(iso)}</span>
+        </Tooltip>
+      ),
+    },
+  ];
+
+  const onTableChange = (
+    pagination: TablePaginationConfig,
+    _filters: unknown,
+    sorter: SorterResult<TenantSummary> | SorterResult<TenantSummary>[],
+  ) => {
+    const s = Array.isArray(sorter) ? sorter[0] : sorter;
+    const sortField = s?.order ? (s.columnKey as TenantSort) : undefined;
+    const direction = s?.order === 'ascend' ? 'asc' : 'desc';
+    const size = pagination.pageSize ?? query.size;
+    const sortChanged =
+      (sortField ?? 'createdAt') !== query.sort ||
+      (sortField ? direction : 'desc') !== query.direction;
+    // A new sort or page size starts again at page 1.
+    const page = size !== query.size || sortChanged ? 1 : (pagination.current ?? 1);
+    update(
+      {
+        page: page > 1 ? page : undefined,
+        size: size === 20 ? undefined : size,
+        sort: sortField,
+        dir: sortField ? direction : undefined,
+      },
+      false,
+    );
   };
+
   const filtered = Boolean(query.q || query.status);
+  const clearFilters = () => {
+    setSearch('');
+    update({ q: undefined, status: undefined });
+  };
+  const total = meta?.totalElements ?? 0;
 
   return (
     <>
-      <div className="page-header">
-        <h1 className="page-title">Tenants</h1>
-        {hasPermission(PERMS.tenantCreate) && (
-          <Link className="button button--primary" to="/platform/tenants/new">
-            Register tenant
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title="Tenants"
+        subtitle="Organisations using HRMS, their plans and their status."
+        breadcrumb={[{ label: 'Platform' }, { label: 'Tenants' }]}
+        extra={
+          canCreate && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => navigate('/platform/tenants/new')}
+            >
+              Register tenant
+            </Button>
+          )
+        }
+      />
 
-      <div className="toolbar" role="search">
-        <label className="toolbar__search">
-          <span className="visually-hidden">Search tenants</span>
-          <input
-            type="search"
+      <Card styles={{ body: { padding: 0 } }}>
+        <Flex
+          gap={12}
+          wrap
+          align="center"
+          role="search"
+          style={{ padding: 16, borderBottom: `1px solid ${token.colorBorderSecondary}` }}
+        >
+          <Input
+            allowClear
+            prefix={<SearchOutlined style={{ color: token.colorTextTertiary }} />}
             placeholder="Search by name or code"
+            aria-label="Search tenants"
             value={search}
             maxLength={100}
             onChange={(e) => setSearch(e.target.value)}
+            style={{ width: 300, maxWidth: '100%' }}
           />
-        </label>
-        <label>
-          <span className="visually-hidden">Status</span>
-          <select
-            value={query.status ?? ''}
-            onChange={(e) => update({ status: e.target.value || undefined })}
-          >
-            <option value="">All statuses</option>
-            {TENANT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {humanize(s)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {filtered && (
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={() => {
-              setSearch('');
-              update({ q: undefined, status: undefined });
-            }}
-          >
-            Clear filters
-          </button>
-        )}
-      </div>
+          <Select
+            allowClear
+            aria-label="Status"
+            placeholder="All statuses"
+            value={query.status}
+            onChange={(v?: TenantStatus) => update({ status: v })}
+            options={TENANT_STATUSES.map((s) => ({ value: s, label: humanize(s) }))}
+            style={{ width: 180 }}
+          />
+          {filtered && (
+            <Button icon={<ClearOutlined />} onClick={clearFilters}>
+              Clear filters
+            </Button>
+          )}
+          <div style={{ flex: 1 }} />
+          <Space size={12}>
+            {meta && (
+              <Typography.Text type="secondary" className="tabular" aria-live="polite">
+                {total.toLocaleString()} {total === 1 ? 'tenant' : 'tenants'}
+              </Typography.Text>
+            )}
+            <Tooltip title="Refresh">
+              <Button
+                aria-label="Refresh"
+                icon={<ReloadOutlined />}
+                onClick={reload}
+                loading={isRefreshing}
+              />
+            </Tooltip>
+          </Space>
+        </Flex>
 
-      {error && !data ? (
-        <ErrorState error={error} onRetry={reload} />
-      ) : (
-        <div className="table-card" aria-busy={isLoading || isRefreshing}>
-          {error && <ErrorState error={error} onRetry={reload} />}
-          <div className="table-scroll">
-            <table className={`table${isRefreshing ? ' table--refreshing' : ''}`}>
-              <thead>
-                <tr>
-                  {COLUMNS.map((c) => {
-                    const active = c.sortable && query.sort === c.key;
-                    return (
-                      <th
-                        key={c.key}
-                        scope="col"
-                        aria-sort={
-                          active
-                            ? query.direction === 'asc'
-                              ? 'ascending'
-                              : 'descending'
-                            : undefined
-                        }
-                      >
-                        {c.sortable ? (
-                          <button
-                            type="button"
-                            className="table__sort"
-                            onClick={() => sortBy(c.key as TenantSort)}
-                          >
-                            {c.label}
-                            <span aria-hidden="true">
-                              {active ? (query.direction === 'asc' ? ' ▲' : ' ▼') : ''}
-                            </span>
-                          </button>
-                        ) : (
-                          c.label
-                        )}
-                      </th>
-                    );
-                  })}
-                </tr>
-              </thead>
-              <tbody>
-                {isLoading && <SkeletonRows columns={COLUMNS.length} />}
-                {data?.map((t) => (
-                  <tr key={t.id}>
-                    <td data-label="Name">
-                      <Link to={`/platform/tenants/${t.id}`}>{t.name}</Link>
-                    </td>
-                    <td data-label="Code">
-                      <code>{t.code}</code>
-                    </td>
-                    <td data-label="Status">
-                      <StatusBadge status={t.status} />
-                    </td>
-                    <td data-label="Country">{t.country}</td>
-                    <td data-label="Source">{humanize(t.signupSource)}</td>
-                    <td data-label="Created">{formatDate(t.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {data && data.length === 0 && (
-            <EmptyState title={filtered ? 'No tenants match these filters.' : 'No tenants yet.'}>
-              {!filtered && hasPermission(PERMS.tenantCreate) && (
-                <Link className="button button--primary" to="/platform/tenants/new">
-                  Register the first tenant
-                </Link>
-              )}
-            </EmptyState>
-          )}
-          {meta && meta.totalElements > 0 && (
-            <Pagination
-              meta={meta}
-              busy={isRefreshing}
-              sizes={SIZES}
-              onPageChange={(page) => update({ page: page || undefined }, false)}
-              onSizeChange={(size) => update({ size })}
+        {error && !data ? (
+          <ErrorState error={error} onRetry={reload} />
+        ) : (
+          <>
+            {error && <ErrorState error={error} onRetry={reload} compact />}
+            <Table<TenantSummary>
+              rowKey="id"
+              columns={columns}
+              dataSource={(data ?? []).slice(0, query.size)}
+              loading={isLoading || isRefreshing}
+              onChange={onTableChange}
+              showSorterTooltip={{ target: 'sorter-icon' }}
+              scroll={{ x: 'max-content' }}
+              onRow={(t) => ({
+                onClick: (e) => {
+                  if ((e.target as HTMLElement).closest('a,button')) return;
+                  navigate(`/platform/tenants/${t.id}`);
+                },
+                style: { cursor: 'pointer' },
+              })}
+              locale={{
+                emptyText: isLoading ? (
+                  <div style={{ height: 160 }} />
+                ) : (
+                  <EmptyState
+                    title={filtered ? 'No tenants match these filters.' : 'No tenants yet.'}
+                  >
+                    {filtered ? (
+                      <Button onClick={clearFilters}>Clear filters</Button>
+                    ) : (
+                      canCreate && (
+                        <Button type="primary" onClick={() => navigate('/platform/tenants/new')}>
+                          Register the first tenant
+                        </Button>
+                      )
+                    )}
+                  </EmptyState>
+                ),
+              }}
+              pagination={{
+                current: query.page + 1,
+                pageSize: query.size,
+                total,
+                showSizeChanger: true,
+                pageSizeOptions: PAGE_SIZES,
+                showQuickJumper: (meta?.totalPages ?? 0) > 5,
+                showTotal: (all, [from, to]) =>
+                  `${from.toLocaleString()}–${to.toLocaleString()} of ${all.toLocaleString()} tenants`,
+                locale: { items_per_page: '/ page' },
+                placement: ['bottomEnd'],
+                style: { padding: '0 16px' },
+              }}
             />
-          )}
-        </div>
-      )}
+          </>
+        )}
+      </Card>
     </>
   );
 }

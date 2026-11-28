@@ -1,3 +1,5 @@
+import { MailOutlined } from '@ant-design/icons';
+import { Button, Popconfirm } from 'antd';
 import { useState } from 'react';
 import { ApiError } from '@/shared/api/client';
 import { formatDateTime } from '@/shared/ui/format';
@@ -31,13 +33,15 @@ export function ResendInvitationButton({ email, name }: { email: string; name: s
   };
 
   return (
-    <button
-      type="button"
-      className="button button--ghost button--small"
-      onClick={() => void resend()}
-      disabled={sending}
+    <Popconfirm
+      title="Send a new invitation?"
+      description={`${email} gets a new link. Earlier links stop working.`}
+      okText="Send"
+      onConfirm={() => void resend()}
     >
-      {sending ? 'Sending…' : 'Resend invitation'}
-    </button>
+      <Button size="small" icon={<MailOutlined />} loading={sending}>
+        Resend invitation
+      </Button>
+    </Popconfirm>
   );
 }

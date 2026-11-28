@@ -1,4 +1,6 @@
+import { Card, Flex, Spin, Typography, theme } from 'antd';
 import type { ReactNode } from 'react';
+import { BrandMark } from './BrandMark';
 
 interface Props {
   title: string;
@@ -7,18 +9,28 @@ interface Props {
   busy?: boolean;
 }
 
-/** Centered card for sign-in, loading and error screens outside the app shell. */
+/** Centered card for loading and fatal-error screens outside the app shell. */
 export function FullPageMessage({ title, children, busy = false }: Props) {
+  const { token } = theme.useToken();
   return (
-    <main className="full-page">
-      <section className="full-page__card" aria-busy={busy}>
-        <div className="brand brand--large" aria-hidden="true">
-          HRMS
-        </div>
-        {busy && <div className="spinner" role="progressbar" aria-label={title} />}
-        <h1>{title}</h1>
+    <Flex
+      component="main"
+      align="center"
+      justify="center"
+      style={{ minHeight: '100vh', padding: 16, background: token.colorBgLayout }}
+    >
+      <Card style={{ width: '100%', maxWidth: 420, textAlign: 'center' }} aria-busy={busy}>
+        <BrandMark size="large" />
+        {busy && (
+          <div style={{ margin: '20px 0 4px' }}>
+            <Spin size="large" aria-label={title} />
+          </div>
+        )}
+        <Typography.Title level={4} style={{ marginTop: 16 }}>
+          {title}
+        </Typography.Title>
         {children}
-      </section>
-    </main>
+      </Card>
+    </Flex>
   );
 }

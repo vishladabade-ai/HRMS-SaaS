@@ -1,58 +1,127 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { CheckCircleFilled, InfoCircleOutlined } from '@ant-design/icons';
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Empty,
+  Flex,
+  Form,
+  Input,
+  Radio,
+  Row,
+  Skeleton,
+  Space,
+  Tag,
+  Typography,
+  theme,
+} from 'antd';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ApiError } from '@/shared/api/client';
 import { useApiQuery } from '@/shared/api/useApiQuery';
 import { useUnsavedChangesWarning } from '@/shared/hooks/useUnsavedChangesWarning';
-import { Field, FormError } from '@/shared/ui/form';
-import { serverFieldErrors, type FieldErrors } from '@/shared/ui/formErrors';
-import { formatMoney } from '@/shared/ui/format';
+import { formatLimit, formatMoney } from '@/shared/ui/format';
+import { serverFieldErrors } from '@/shared/ui/formErrors';
+import { PageHeader } from '@/shared/ui/PageHeader';
+import { ErrorState } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/toast';
-import { platformApi } from './api';
+import { byTier, platformApi, type Plan } from './api';
 import {
   CODE_FIELDS,
-  EMPTY_REGISTER_TENANT as EMPTY,
+  EMPTY_REGISTER_TENANT,
   SERVER_FIELDS,
-  suggestTenantCode as suggestCode,
-  toRegisterTenantInput as toInput,
-  validateRegisterTenant as validate,
-  type RegisterTenantValues as FormValues,
+  suggestTenantCode,
+  toRegisterTenantInput,
+  validateRegisterTenant,
+  type RegisterTenantValues,
 } from './registerTenantForm';
+
+type Field = keyof RegisterTenantValues;
+
+/** Every field uses the same rules as the backend request, from one module. */
+function rule(field: Field) {
+  return ({ getFieldsValue }: { getFieldsValue: () => RegisterTenantValues }) => ({
+    validator: () => {
+      const message = validateRegisterTenant({ ...EMPTY_REGISTER_TENANT, ...getFieldsValue() })[
+        field
+      ];
+      return message ? Promise.reject(new Error(message)) : Promise.resolve();
+    },
+  });
+}
+
+function priceText(p: Plan): string {
+  const per = p.pricingModel === 'PER_EMPLOYEE' ? ' / employee' : '';
+  return `${formatMoney(p.price)}${per} / ${p.billingPeriod === 'ANNUAL' ? 'year' : 'month'}`;
+}
+
+function PlanOption({ plan, selected }: { plan: Plan; selected: boolean }) {
+  const { token } = theme.useToken();
+  return (
+    <Card
+      size="small"
+      style={{
+        height: '100%',
+        borderColor: selected ? token.colorPrimary : undefined,
+        boxShadow: selected ? `0 0 0 1px ${token.colorPrimary}` : undefined,
+      }}
+      styles={{ body: { padding: 16 } }}
+    >
+      <Flex justify="space-between" align="flex-start" gap={8}>
+        <Typography.Text strong style={{ fontSize: 15 }}>
+          {plan.name}
+        </Typography.Text>
+        {selected ? (
+          <CheckCircleFilled style={{ color: token.colorPrimary, fontSize: 18 }} />
+        ) : (
+          plan.trialDays && <Tag color="processing">{plan.trialDays}-day trial</Tag>
+        )}
+      </Flex>
+      <Typography.Text style={{ display: 'block', margin: '6px 0', fontWeight: 600 }}>
+        {priceText(plan)}
+      </Typography.Text>
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        {formatLimit(plan.limits.maxEmployees)} employees · {plan.entitledModules.length} modules
+      </Typography.Text>
+    </Card>
+  );
+}
 
 export function RegisterTenantPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const [values, setValues] = useState<FormValues>(EMPTY);
+  const [form] = Form.useForm<RegisterTenantValues>();
   const [codeEdited, setCodeEdited] = useState(false);
-  const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Unsaved = the current values differ from the empty form (so Clear makes it clean again).
+  const allValues = Form.useWatch([], form) as Partial<RegisterTenantValues> | undefined;
+  const dirty = (Object.keys(EMPTY_REGISTER_TENANT) as Field[]).some(
+    (k) => (allValues?.[k] ?? EMPTY_REGISTER_TENANT[k]) !== EMPTY_REGISTER_TENANT[k],
+  );
   const [saved, setSaved] = useState(false);
   const plans = useApiQuery('plans', (signal) => platformApi.listPlans(signal));
-  const publishedPlans = plans.data?.filter((p) => p.status === 'PUBLISHED') ?? [];
+  const publishedPlans = (plans.data?.filter((p) => p.status === 'PUBLISHED') ?? []).sort(byTier);
+  const selectedPlan = Form.useWatch('planCode', form);
 
-  const dirty = !saved && JSON.stringify(values) !== JSON.stringify(EMPTY);
-  useUnsavedChangesWarning(dirty && !submitting);
+  useUnsavedChangesWarning(dirty && !saved && !submitting);
 
-  const set = (field: keyof FormValues, value: string) => {
-    setValues((v) => {
-      const next = { ...v, [field]: value };
-      if (field === 'name' && !codeEdited) next.code = suggestCode(value);
-      return next;
-    });
-    if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
+  const onValuesChange = (changed: Partial<RegisterTenantValues>) => {
+    setFormError(null);
+    if (changed.name !== undefined && !codeEdited) {
+      form.setFieldValue('code', suggestTenantCode(changed.name));
+    }
   };
 
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault();
+  const onFinish = async (values: RegisterTenantValues) => {
     if (submitting) return; // no duplicate submission
-    const clientErrors = validate(values);
-    setErrors(clientErrors);
-    setFormError(null);
-    if (Object.values(clientErrors).some(Boolean)) return;
-
     setSubmitting(true);
+    setFormError(null);
     try {
-      const { data } = await platformApi.registerTenant(toInput(values));
+      const { data } = await platformApi.registerTenant(
+        toRegisterTenantInput({ ...EMPTY_REGISTER_TENANT, ...values }),
+      );
       setSaved(true);
       toast.success(`${data.name} registered. An invitation goes to ${data.primaryAdmin.email}.`);
       navigate(`/platform/tenants/${data.id}`, { replace: true });
@@ -60,13 +129,14 @@ export function RegisterTenantPage() {
       if (!(err instanceof ApiError)) throw err;
       const fieldFromCode = err.code ? CODE_FIELDS[err.code] : undefined;
       if (fieldFromCode) {
-        setErrors({ [fieldFromCode]: err.message });
+        form.setFields([{ name: fieldFromCode, errors: [err.message] }]);
+        form.scrollToField(fieldFromCode);
       } else if (err.kind === 'validation' && err.details.length) {
-        const mapped: FieldErrors = {};
-        for (const [path, message] of Object.entries(serverFieldErrors(err))) {
-          mapped[SERVER_FIELDS[path] ?? path] = message;
-        }
-        setErrors(mapped);
+        const fields = Object.entries(serverFieldErrors(err)).map(([path, message]) => ({
+          name: (SERVER_FIELDS[path] ?? path) as Field,
+          errors: [message ?? 'Invalid value'],
+        }));
+        form.setFields(fields);
         setFormError('Please correct the highlighted fields.');
       } else {
         setFormError(err.message);
@@ -77,147 +147,168 @@ export function RegisterTenantPage() {
   };
 
   const reset = () => {
-    setValues(EMPTY);
+    form.resetFields();
     setCodeEdited(false);
-    setErrors({});
     setFormError(null);
   };
 
   return (
     <>
-      <nav className="breadcrumbs" aria-label="Breadcrumb">
-        <Link to="/platform/tenants">Tenants</Link> <span aria-hidden="true">/</span> Register
-      </nav>
-      <h1 className="page-title">Register tenant</h1>
+      <PageHeader
+        title="Register tenant"
+        subtitle="Create an organisation, choose its plan and invite its first administrator."
+        breadcrumb={[
+          { label: 'Platform' },
+          { label: 'Tenants', to: '/platform/tenants' },
+          { label: 'Register' },
+        ]}
+      />
 
-      <form className="card form" onSubmit={onSubmit} noValidate>
-        {formError && <FormError>{formError}</FormError>}
+      {/* noValidate: our rules decide; the browser must not silently block submit (type=email) */}
+      <Form<RegisterTenantValues>
+        noValidate
+        form={form}
+        layout="vertical"
+        requiredMark
+        initialValues={EMPTY_REGISTER_TENANT}
+        onValuesChange={onValuesChange}
+        onFinish={(v) => void onFinish(v)}
+        onFinishFailed={() => setFormError('Please correct the highlighted fields.')}
+        disabled={submitting}
+        scrollToFirstError={{ behavior: 'smooth', block: 'center' }}
+        style={{ maxWidth: 960 }}
+      >
+        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+          {formError && <Alert type="error" showIcon title={formError} role="alert" />}
 
-        <fieldset disabled={submitting}>
-          <legend>Organisation</legend>
-          <Field label="Organisation name" required error={errors.name}>
-            <input
-              value={values.name}
-              maxLength={200}
-              autoComplete="organization"
-              onChange={(e) => set('name', e.target.value)}
-            />
-          </Field>
-          <Field
-            label="Tenant code"
-            required
-            error={errors.code}
-            hint="Permanent short id, e.g. acme-india. It cannot be changed later."
-          >
-            <input
-              value={values.code}
-              maxLength={30}
-              spellCheck={false}
-              onChange={(e) => {
-                setCodeEdited(true);
-                set('code', e.target.value.toLowerCase());
-              }}
-            />
-          </Field>
-          <Field label="Legal name" error={errors.legalName}>
-            <input
-              value={values.legalName}
-              maxLength={200}
-              onChange={(e) => set('legalName', e.target.value)}
-            />
-          </Field>
-          <div className="form__row">
-            <Field label="Country" required error={errors.country} hint="Two-letter code">
-              <input
-                value={values.country}
-                maxLength={2}
-                onChange={(e) => set('country', e.target.value.toUpperCase())}
-              />
-            </Field>
-            <Field
-              label="Company domain"
-              error={errors.companyDomain}
-              hint="Optional, e.g. acme.in"
-            >
-              <input
-                value={values.companyDomain}
-                maxLength={253}
-                spellCheck={false}
-                onChange={(e) => set('companyDomain', e.target.value.toLowerCase().trim())}
-              />
-            </Field>
-          </div>
-        </fieldset>
+          <Card title="Organisation">
+            <Row gutter={16}>
+              <Col xs={24} md={12}>
+                <Form.Item label="Organisation name" name="name" required rules={[rule('name')]}>
+                  <Input
+                    maxLength={200}
+                    autoComplete="organization"
+                    placeholder="e.g. Umbrella Corporation"
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  label="Tenant code"
+                  name="code"
+                  required
+                  rules={[rule('code')]}
+                  tooltip={{
+                    title: 'Permanent short id. It cannot be changed later.',
+                    icon: <InfoCircleOutlined />,
+                  }}
+                  extra="Lower-case letters, digits and '-', e.g. acme-india."
+                  normalize={(v: string) => v.toLowerCase()}
+                >
+                  <Input maxLength={30} spellCheck={false} onChange={() => setCodeEdited(true)} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item label="Legal name" name="legalName" rules={[rule('legalName')]}>
+                  <Input maxLength={200} placeholder="As registered, if different" />
+                </Form.Item>
+              </Col>
+              <Col xs={12} md={4}>
+                <Form.Item
+                  label="Country"
+                  name="country"
+                  required
+                  rules={[rule('country')]}
+                  normalize={(v: string) => v.toUpperCase()}
+                  extra="ISO code"
+                >
+                  <Input maxLength={2} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={8}>
+                <Form.Item
+                  label="Company domain"
+                  name="companyDomain"
+                  rules={[rule('companyDomain')]}
+                  normalize={(v: string) => v.toLowerCase().trim()}
+                >
+                  <Input maxLength={253} spellCheck={false} placeholder="acme.in" />
+                </Form.Item>
+              </Col>
+            </Row>
+          </Card>
 
-        <fieldset disabled={submitting}>
-          <legend>Plan</legend>
-          <Field
-            label="Plan"
-            required
-            error={errors.planCode ?? (plans.error ? plans.error.message : undefined)}
-          >
-            <select value={values.planCode} onChange={(e) => set('planCode', e.target.value)}>
-              <option value="">{plans.isLoading ? 'Loading plans…' : 'Choose a plan'}</option>
-              {publishedPlans.map((p) => (
-                <option key={p.id} value={p.code}>
-                  {p.name} — {formatMoney(p.price)}
-                  {p.pricingModel === 'PER_EMPLOYEE' ? ' per employee' : ''} /{' '}
-                  {p.billingPeriod === 'ANNUAL' ? 'year' : 'month'}
-                  {p.trialDays ? ` (${p.trialDays}-day trial)` : ''}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {plans.error && (
-            <button type="button" className="button button--ghost" onClick={plans.reload}>
-              Reload plans
-            </button>
-          )}
-        </fieldset>
+          <Card title="Plan">
+            {plans.isLoading && <Skeleton active paragraph={{ rows: 2 }} />}
+            {plans.error && <ErrorState error={plans.error} onRetry={plans.reload} compact />}
+            {plans.data && publishedPlans.length === 0 && (
+              <Empty description="No published plans. Publish a plan first." />
+            )}
+            {publishedPlans.length > 0 && (
+              <Form.Item
+                name="planCode"
+                required
+                rules={[rule('planCode')]}
+                style={{ marginBottom: 0 }}
+              >
+                <Radio.Group style={{ width: '100%' }} aria-label="Plan">
+                  <Row gutter={[12, 12]}>
+                    {publishedPlans.map((p) => (
+                      <Col key={p.id} xs={24} sm={12} lg={6}>
+                        <Radio
+                          value={p.code}
+                          aria-label={`${p.name}, ${priceText(p)}`}
+                          style={{ display: 'block', width: '100%', height: '100%', margin: 0 }}
+                          className="plan-radio"
+                        >
+                          <PlanOption plan={p} selected={selectedPlan === p.code} />
+                        </Radio>
+                      </Col>
+                    ))}
+                  </Row>
+                </Radio.Group>
+              </Form.Item>
+            )}
+          </Card>
 
-        <fieldset disabled={submitting}>
-          <legend>Primary admin</legend>
-          <p className="muted small">
-            This person gets an invitation to set a password and manage the organisation.
-          </p>
-          <div className="form__row">
-            <Field label="Full name" required error={errors.adminName}>
-              <input
-                value={values.adminName}
-                maxLength={200}
-                autoComplete="off"
-                onChange={(e) => set('adminName', e.target.value)}
-              />
-            </Field>
-            <Field label="Work email" required error={errors.adminEmail}>
-              <input
-                type="email"
-                value={values.adminEmail}
-                maxLength={254}
-                autoComplete="off"
-                onChange={(e) => set('adminEmail', e.target.value)}
-              />
-            </Field>
-          </div>
-        </fieldset>
+          <Card title="Primary administrator">
+            <Typography.Paragraph type="secondary" style={{ marginTop: -4 }}>
+              This person receives an invitation to set a password and manage the organisation.
+            </Typography.Paragraph>
+            <Row gutter={16}>
+              <Col xs={24} md={12}>
+                <Form.Item label="Full name" name="adminName" required rules={[rule('adminName')]}>
+                  <Input maxLength={200} autoComplete="off" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  label="Work email"
+                  name="adminEmail"
+                  required
+                  rules={[rule('adminEmail')]}
+                >
+                  <Input type="email" maxLength={254} autoComplete="off" />
+                </Form.Item>
+              </Col>
+            </Row>
+          </Card>
 
-        <div className="form__actions">
-          <button type="submit" className="button button--primary" disabled={submitting}>
-            {submitting ? 'Registering…' : 'Register tenant'}
-          </button>
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={reset}
-            disabled={submitting || !dirty}
-          >
-            Clear
-          </button>
-          <Link className="button button--ghost" to="/platform/tenants">
-            Cancel
-          </Link>
-        </div>
-      </form>
+          <Card size="small">
+            <Flex gap={8} justify="flex-end" wrap>
+              <Button onClick={() => navigate('/platform/tenants')} disabled={false}>
+                Cancel
+              </Button>
+              <Button onClick={reset} disabled={submitting || !dirty}>
+                Clear
+              </Button>
+              <Button type="primary" htmlType="submit" loading={submitting}>
+                {submitting ? 'Registering…' : 'Register tenant'}
+              </Button>
+            </Flex>
+          </Card>
+        </Space>
+      </Form>
     </>
   );
 }

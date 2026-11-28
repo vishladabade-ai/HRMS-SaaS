@@ -164,3 +164,12 @@ export const PERMS = {
   tenantSuspend: 'platform.tenant.suspend',
   planConfigure: 'platform.plan.configure',
 } as const;
+
+/** Plans from the smallest tier to the largest (fewest modules first), then by code. */
+export function byTier(a: Plan, b: Plan): number {
+  return (
+    a.entitledModules.length - b.entitledModules.length ||
+    a.code.localeCompare(b.code) ||
+    a.version - b.version
+  );
+}

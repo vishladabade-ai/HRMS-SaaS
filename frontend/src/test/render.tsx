@@ -3,18 +3,15 @@ import type { ReactElement } from 'react';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router-dom';
 import { vi } from 'vitest';
 import { ROUTER_FUTURE } from '@/app/routerFuture';
-import { AuthProvider } from '@/shared/auth/AuthProvider';
-import { ToastProvider } from '@/shared/ui/ToastProvider';
+import { Providers } from '@/app/Providers';
 
 /** Renders routes inside the real providers with a data router (needed for useBlocker). */
 export function renderRoutes(routes: RouteObject[], path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path], future: ROUTER_FUTURE });
   const view = render(
-    <AuthProvider>
-      <ToastProvider>
-        <RouterProvider router={router} future={{ v7_startTransition: true }} />
-      </ToastProvider>
-    </AuthProvider>,
+    <Providers>
+      <RouterProvider router={router} future={{ v7_startTransition: true }} />
+    </Providers>,
   );
   return { ...view, router };
 }

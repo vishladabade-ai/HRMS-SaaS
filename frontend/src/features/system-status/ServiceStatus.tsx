@@ -1,3 +1,4 @@
+import { Alert, Badge, Descriptions, Skeleton, Space, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { fetchHello, type HelloResponse } from './api';
 
@@ -20,20 +21,41 @@ export function ServiceStatus() {
     return () => controller.abort();
   }, []);
 
-  if (state.kind === 'loading') return <p>Checking backend…</p>;
-  if (state.kind === 'error') return <p role="alert">Backend unreachable: {state.message}</p>;
+  if (state.kind === 'loading') return <Skeleton active paragraph={{ rows: 2 }} title={false} />;
+  if (state.kind === 'error')
+    return (
+      <Alert type="error" showIcon role="alert" title={`Backend unreachable: ${state.message}`} />
+    );
   return (
-    <dl className="status">
-      <dt>Service</dt>
-      <dd>
-        <strong>{state.data.service}</strong> v{state.data.version} — {state.data.status}
-      </dd>
-      <dt>Database</dt>
-      <dd>
-        <code>{state.data.database}</code> (MySQL)
-      </dd>
-      <dt>Greeting</dt>
-      <dd>{state.data.greeting}</dd>
-    </dl>
+    <Descriptions
+      column={1}
+      size="small"
+      items={[
+        {
+          key: 'service',
+          label: 'Service',
+          children: (
+            <Space size={8}>
+              <Typography.Text strong>{state.data.service}</Typography.Text>
+              <Typography.Text type="secondary">v{state.data.version}</Typography.Text>
+              <Badge
+                status={state.data.status === 'UP' ? 'success' : 'error'}
+                text={state.data.status}
+              />
+            </Space>
+          ),
+        },
+        {
+          key: 'db',
+          label: 'Database',
+          children: (
+            <>
+              <Typography.Text code>{state.data.database}</Typography.Text> (MySQL)
+            </>
+          ),
+        },
+        { key: 'greeting', label: 'Greeting', children: state.data.greeting },
+      ]}
+    />
   );
 }

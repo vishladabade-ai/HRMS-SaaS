@@ -41,3 +41,18 @@ export function humanize(value: string): string {
   const text = value.replace(/_/g, ' ').toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+const MODULE_LABELS: Record<string, string> = {
+  ACCESS: 'Access control',
+  CORE_HR: 'Core HR',
+  ESS: 'Employee self-service',
+  MSS: 'Manager self-service',
+  ORGANIZATION: 'Organisation',
+  SECURITY_AUDIT: 'Security & audit',
+  SYSTEM_CONFIG: 'System configuration',
+};
+
+/** Display name of a module code ("CORE_HR" -> "Core HR"). */
+export function moduleLabel(code: string): string {
+  return MODULE_LABELS[code] ?? humanize(code);
+}

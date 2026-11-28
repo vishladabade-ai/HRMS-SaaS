@@ -1,3 +1,4 @@
+import { Button, Flex, Spin, Typography } from 'antd';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider, useRouteError } from 'react-router-dom';
 import { PERMS } from '@/features/platform/api';
@@ -5,11 +6,10 @@ import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ROUTER_FUTURE } from '@/app/routerFuture';
-import { AuthProvider } from '@/shared/auth/AuthProvider';
 import { RequireAuth } from '@/shared/auth/RequireAuth';
 import { RequirePermission } from '@/shared/auth/RequirePermission';
 import { FullPageMessage } from '@/shared/ui/FullPageMessage';
-import { ToastProvider } from '@/shared/ui/ToastProvider';
+import { Providers } from './Providers';
 import { AppShell } from './shell/AppShell';
 
 // Module pages load on demand (coding standards 12.5); each new module adds its routes here.
@@ -36,7 +36,11 @@ function guarded(page: ReactNode, anyOf: string[] = []) {
 }
 
 function PageLoading() {
-  return <div className="spinner spinner--inline" role="progressbar" aria-label="Loading page" />;
+  return (
+    <Flex justify="center" style={{ padding: 64 }}>
+      <Spin size="large" aria-label="Loading page" />
+    </Flex>
+  );
 }
 
 /** Last resort when a page crashes: a message and a way out, never a blank screen. */
@@ -45,14 +49,12 @@ function RouteError() {
   console.error(error);
   return (
     <FullPageMessage title="Something went wrong">
-      <p className="muted">This page failed to load. Reload to try again.</p>
-      <button
-        type="button"
-        className="button button--primary"
-        onClick={() => window.location.reload()}
-      >
+      <Typography.Paragraph type="secondary">
+        This page failed to load. Reload to try again.
+      </Typography.Paragraph>
+      <Button type="primary" onClick={() => window.location.reload()}>
         Reload
-      </button>
+      </Button>
     </FullPageMessage>
   );
 }
@@ -97,10 +99,8 @@ const router = createBrowserRouter(
 
 export function App() {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <RouterProvider router={router} future={{ v7_startTransition: true }} />
-      </ToastProvider>
-    </AuthProvider>
+    <Providers>
+      <RouterProvider router={router} future={{ v7_startTransition: true }} />
+    </Providers>
   );
 }

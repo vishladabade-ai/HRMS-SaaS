@@ -1,55 +1,69 @@
+import { ReloadOutlined } from '@ant-design/icons';
+import { Button, Empty, Result, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import type { ApiError } from '@/shared/api/client';
 
-/** Placeholder rows while a table loads for the first time. */
-export function SkeletonRows({ rows = 5, columns }: { rows?: number; columns: number }) {
-  return (
-    <>
-      {Array.from({ length: rows }, (_, r) => (
-        <tr key={r} className="skeleton-row" aria-hidden="true">
-          {Array.from({ length: columns }, (_, c) => (
-            <td key={c}>
-              <span className="skeleton" />
-            </td>
-          ))}
-        </tr>
-      ))}
-    </>
-  );
-}
+const STATUS: Partial<Record<ApiError['kind'], '403' | '404' | '500' | 'warning' | 'error'>> = {
+  forbidden: '403',
+  notFound: '404',
+  server: '500',
+  network: 'warning',
+  timeout: 'warning',
+};
 
-/** Block placeholder for detail pages. */
-export function SkeletonBlock({ lines = 4 }: { lines?: number }) {
+const TITLES: Partial<Record<ApiError['kind'], string>> = {
+  forbidden: 'No access',
+  notFound: 'Not found',
+  server: 'Something went wrong',
+  network: 'Cannot reach the server',
+  timeout: 'The server is taking too long',
+};
+
+/** An API failure with a retry action; the reference lets support find the request in the logs. */
+export function ErrorState({
+  error,
+  onRetry,
+  compact = false,
+}: {
+  error: ApiError;
+  onRetry?: () => void;
+  compact?: boolean;
+}) {
+  const retryable = error.kind !== 'forbidden' && error.kind !== 'notFound';
+  const action =
+    onRetry && retryable ? (
+      <Button icon={<ReloadOutlined />} onClick={onRetry}>
+        Try again
+      </Button>
+    ) : undefined;
+  const reference = error.traceId ? (
+    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+      Reference: {error.traceId}
+    </Typography.Text>
+  ) : undefined;
+
   return (
-    <div className="skeleton-block" role="progressbar" aria-label="Loading">
-      {Array.from({ length: lines }, (_, i) => (
-        <span key={i} className="skeleton" />
-      ))}
+    <div role="alert">
+      <Result
+        status={compact ? 'warning' : (STATUS[error.kind] ?? 'error')}
+        title={compact ? error.message : (TITLES[error.kind] ?? 'Request failed')}
+        subTitle={
+          <>
+            {!compact && <div>{error.message}</div>}
+            {reference}
+          </>
+        }
+        extra={action}
+        style={compact ? { padding: '16px 0' } : undefined}
+      />
     </div>
   );
 }
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="state state--empty">
-      <p className="state__title">{title}</p>
+    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={title} style={{ padding: '24px 0' }}>
       {children}
-    </div>
-  );
-}
-
-/** An API failure with a retry action; the trace id helps support find the request in logs. */
-export function ErrorState({ error, onRetry }: { error: ApiError; onRetry?: () => void }) {
-  const retryable = error.kind !== 'forbidden' && error.kind !== 'notFound';
-  return (
-    <div className="state state--error" role="alert">
-      <p className="state__title">{error.message}</p>
-      {error.traceId && <p className="muted small">Reference: {error.traceId}</p>}
-      {onRetry && retryable && (
-        <button type="button" className="button button--ghost" onClick={onRetry}>
-          Try again
-        </button>
-      )}
-    </div>
+    </Empty>
   );
 }

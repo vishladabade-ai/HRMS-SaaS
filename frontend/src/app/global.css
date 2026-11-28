@@ -1,430 +1,62 @@
-@import './components.css';
-
-:root {
-  color-scheme: light dark;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  line-height: 1.5;
-
-  --color-bg: #f5f6f8;
-  --color-surface: #ffffff;
-  --color-border: #dfe2e7;
-  --color-text: #1d2330;
-  --color-muted: #5c6575;
-  --color-primary: #2f5bd3;
-  --color-primary-text: #ffffff;
-  --color-nav-active: #e8eefc;
-  --color-error-bg: #fdecec;
-  --color-error-text: #9b1c1c;
-  --color-warning-bg: #fff6db;
-  --color-warning-text: #6b4e00;
-  --color-success-bg: #e3f5e9;
-  --color-success-text: #17663a;
-  --color-info-bg: #e5effd;
-  --color-info-text: #1d4ea8;
-  --color-neutral-bg: #eceef2;
-  --color-neutral-text: #414a59;
-  --color-danger: #c62828;
-  --color-danger-text: #ffffff;
-  --radius: 8px;
-  --topbar-height: 56px;
-  --sidenav-width: 232px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #12151b;
-    --color-surface: #1b1f27;
-    --color-border: #2c323d;
-    --color-text: #e6e9ef;
-    --color-muted: #9aa3b2;
-    --color-primary: #6b8ff0;
-    --color-primary-text: #0d1220;
-    --color-nav-active: #24304d;
-    --color-error-bg: #3a1c1f;
-    --color-error-text: #f5b5b5;
-    --color-warning-bg: #3a321a;
-    --color-warning-text: #f2d98a;
-    --color-success-bg: #173a26;
-    --color-success-text: #9be0b5;
-    --color-info-bg: #1b2d4d;
-    --color-info-text: #a9c6f7;
-    --color-neutral-bg: #2a303b;
-    --color-neutral-text: #c3c9d4;
-    --color-danger: #e57373;
-    --color-danger-text: #1b0d0d;
-  }
-}
-
-* {
-  box-sizing: border-box;
+/* Ant Design styles everything; this file only sets the page itself and a few layout helpers. */
+html,
+body,
+#root {
+  min-height: 100%;
 }
 
 body {
   margin: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
 }
 
-a {
-  color: var(--color-primary);
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.muted {
-  color: var(--color-muted);
-}
-
-/* Buttons */
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.button--primary {
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-}
-
-.button--ghost {
-  background: transparent;
-  border-color: var(--color-border);
-  color: var(--color-text);
-}
-
-/* Alerts and banners */
-.alert {
-  padding: 10px 12px;
-  border-radius: var(--radius);
-}
-
-.alert--error {
-  background: var(--color-error-bg);
-  color: var(--color-error-text);
-}
-
-.banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
-}
-
-.banner--warning {
-  background: var(--color-warning-bg);
-  color: var(--color-warning-text);
-}
-
-/* Spinner */
-.spinner {
-  width: 28px;
-  height: 28px;
-  margin: 8px auto;
-  border: 3px solid var(--color-border);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-.spinner--inline {
-  margin: 32px auto;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 2.4s;
-  }
-}
-
-/* Full-page screens (sign-in, loading, fatal errors) */
-.full-page {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: 16px;
-}
-
-.full-page__card {
-  width: 100%;
-  max-width: 400px;
-  padding: 32px 24px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  text-align: center;
-}
-
-.full-page__card h1 {
-  margin: 8px 0;
-  font-size: 1.35rem;
-}
-
-.full-page__card .button {
-  width: 100%;
-  margin-top: 8px;
-}
-
-.brand {
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--color-primary);
-}
-
-.brand--large {
-  font-size: 1.6rem;
-  margin-bottom: 8px;
-}
-
-/* App shell */
-.skip-link {
+/* Visible only to screen readers. */
+.visually-hidden {
   position: absolute;
-  left: -9999px;
-}
-
-.skip-link:focus {
-  left: 8px;
-  top: 8px;
-  z-index: 20;
-  padding: 8px 12px;
-  background: var(--color-surface);
-}
-
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: var(--topbar-height);
-  padding: 0 16px;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.topbar__menu-button {
-  display: none;
-  min-width: 36px;
-  min-height: 36px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--color-text);
-  font-size: 1.1rem;
-  cursor: pointer;
-}
-
-.topbar__context {
-  color: var(--color-muted);
-  font-size: 0.9rem;
-}
-
-.topbar__user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-  min-width: 0;
-}
-
-.topbar__user-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.2;
-}
-
-.topbar__user-name {
-  font-weight: 600;
-}
-
-.topbar__user-email {
-  color: var(--color-muted);
-  font-size: 0.8rem;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 
-.avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-nav-active);
-  color: var(--color-primary);
-  font-size: 0.8rem;
-  font-weight: 700;
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  z-index: 1000;
 }
 
-.shell__body {
-  display: flex;
-  min-height: calc(100vh - var(--topbar-height));
-}
-
-.sidenav {
-  flex: none;
-  width: var(--sidenav-width);
-  padding: 16px 8px;
-  background: var(--color-surface);
-  border-right: 1px solid var(--color-border);
-}
-
-.sidenav ul {
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
-}
-
-.sidenav__heading {
-  padding: 0 12px 4px;
-  color: var(--color-muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.sidenav__link {
-  display: block;
+.skip-link:focus {
+  left: 12px;
+  top: 12px;
   padding: 8px 12px;
-  border-radius: var(--radius);
-  color: var(--color-text);
-  text-decoration: none;
+  border-radius: 6px;
+  background: #fff;
+  color: #1d2330;
 }
 
-.sidenav__link:hover {
-  background: var(--color-bg);
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
-.sidenav__link.active {
-  background: var(--color-nav-active);
-  color: var(--color-primary);
-  font-weight: 600;
+/* Plan picker: each radio is a whole card. The native radio stays focusable but invisible. */
+.plan-radio {
+  position: relative;
 }
 
-.content {
-  flex: 1;
-  min-width: 0;
-  padding: 24px;
+.plan-radio .ant-radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
-.content:focus {
-  outline: none;
+.plan-radio > span:last-child {
+  display: block;
+  height: 100%;
+  padding: 0;
 }
 
-.page-title {
-  margin: 0 0 16px;
-  font-size: 1.5rem;
-}
-
-.card {
-  max-width: 720px;
-  padding: 20px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-}
-
-.card h2 {
-  margin: 0 0 12px;
-  font-size: 1.1rem;
-}
-
-.details,
-.status {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 16px;
-  margin: 0;
-}
-
-.details dt,
-.status dt {
-  font-weight: 600;
-}
-
-.details dd,
-.status dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.empty-state {
-  max-width: 480px;
-}
-
-@media (max-width: 768px) {
-  .topbar__menu-button {
-    display: inline-grid;
-    place-items: center;
-  }
-
-  .topbar__context,
-  .topbar__user-text {
-    display: none;
-  }
-
-  .sidenav {
-    position: fixed;
-    top: var(--topbar-height);
-    bottom: 0;
-    left: 0;
-    z-index: 9;
-    transform: translateX(-100%);
-    transition: transform 0.15s ease-out;
-  }
-
-  .sidenav--open {
-    transform: none;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
-  }
-
-  .content {
-    padding: 16px;
-  }
-
-  .details,
-  .status {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  .details dd,
-  .status dd {
-    margin-bottom: 8px;
-  }
+.plan-radio:has(input:focus-visible) .ant-card {
+  outline: 2px solid #2f5bd3;
+  outline-offset: 2px;
 }
