@@ -8,6 +8,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
@@ -159,7 +160,11 @@ public class AuthorizationServerConfig {
                 if (c.employeeId() != null) {
                     ctx.getClaims().claim("employee_id", c.employeeId().toString());
                 }
-                ctx.getClaims().claim("roles", List.copyOf(c.roles())).claim("perms", List.copyOf(c.permissions()));
+                // ArrayList, not List.copyOf: the stored authorization is read back through Spring
+                // Security's Jackson allowlist (logout, refresh), which rejects JDK immutable lists.
+                ctx.getClaims()
+                        .claim("roles", new ArrayList<>(c.roles()))
+                        .claim("perms", new ArrayList<>(c.permissions()));
             } else if (OidcParameterNames.ID_TOKEN.equals(ctx.getTokenType().getValue())) {
                 ctx.getClaims().claim("name", c.name()).claim("email", c.email());
             }

@@ -71,7 +71,7 @@ class LoginFlowIntegrationTest {
     @Autowired
     private UserAccountRepository users;
 
-    record Tokens(String accessToken, String idToken) {}
+    record Tokens(String accessToken, String idToken, MockHttpSession session) {}
 
     /** Runs the whole browser flow and returns the issued tokens. */
     private Tokens logIn(String email, String password) throws Exception {
@@ -131,7 +131,7 @@ class LoginFlowIntegrationTest {
         JsonNode body = json.readTree(token.getResponse().getContentAsString());
         assertThat(body.path("token_type").asText()).isEqualTo("Bearer");
         return new Tokens(
-                body.path("access_token").asText(), body.path("id_token").asText());
+                body.path("access_token").asText(), body.path("id_token").asText(), session);
     }
 
     private MvcResult attemptLogin(String email, String password) throws Exception {
@@ -186,6 +186,25 @@ class LoginFlowIntegrationTest {
         mvc.perform(get("/api/v1/identity/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("UNAUTHENTICATED"));
+    }
+
+    @Test
+    void signOutEndsTheIdentitySessionAndReturnsToTheApp() throws Exception {
+        Tokens tokens = logIn(OWNER, OWNER_PASSWORD);
+        java.net.URI logout = UriComponentsBuilder.fromPath("/connect/logout")
+                .queryParam("client_id", CLIENT)
+                .queryParam("id_token_hint", tokens.idToken())
+                .queryParam("post_logout_redirect_uri", "http://localhost:5173/")
+                .encode()
+                .build()
+                .toUri();
+
+        MvcResult result = mvc.perform(get(logout).session(tokens.session()))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+
+        assertThat(result.getResponse().getRedirectedUrl()).isEqualTo("http://localhost:5173/");
+        assertThat(tokens.session().isInvalid()).as("identity session ended").isTrue();
     }
 
     @Test
