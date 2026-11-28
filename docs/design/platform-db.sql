@@ -289,5 +289,9 @@ CREATE TABLE platform_setting (
     PRIMARY KEY (setting_key)
 ) ENGINE = InnoDB;
 
+-- NOTE (Sprint 3): plan, tenant, tenant_status_history and subscription are implemented in
+-- platform-service V4__plans_tenants_subscriptions.sql with the standard audit columns
+-- (created_*, updated_*, version, deleted_at); that migration is the source of truth.
+
 -- Transactional outbox (ADR 0003): outbox_event + processed_event from common-events,
 -- see docs/design/events-schema.sql; applied in platform-service as V3__outbox.sql.
